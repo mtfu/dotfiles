@@ -35,7 +35,7 @@ new_worktree = ""
 open_worktree = "prefix+alt+o"
 
 # Jump to the "Main" space, always on its tasks tab: Copilot + nvim on the Obsidian task list.
-# Tab 1 is "shell" (alt+backtick below); other tabs are made by hand.
+# Tab 1 is "shell" (ctrl+alt+backslash below); other tabs are made by hand.
 # Fast path: focus the cached space and tab from cmd; main.ps1 (slower, pwsh) only runs when the
 # cache is missing or stale, and recreates whatever is gone.
 [[keys.command]]
@@ -45,7 +45,7 @@ command = '(for /f "tokens=1,2" %a in (%LOCALAPPDATA%\herdr-main-id) do @herdr w
 
 # Jump to Main's "shell" tab: a shell in ~ (z around, one-off commands), laid out with Copilot and nvim by workspace-layout.
 [[keys.command]]
-key = "alt+backtick"
+key = "ctrl+alt+backslash"
 type = "shell"
 command = '(for /f "tokens=1,3" %a in (%LOCALAPPDATA%\herdr-main-id) do @herdr workspace focus %a && herdr tab focus %b) || pwsh -NoProfile -File "%USERPROFILE%\dotfiles\herdr\main.ps1" -Tab shell'
 

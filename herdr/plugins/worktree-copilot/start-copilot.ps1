@@ -73,6 +73,7 @@ $task = Join-Path $env:LOCALAPPDATA "herdr-worktree-tasks\$slug.md"
 
 if (-not (Test-Path $task)) {
     Log "no task file $task"
+    Clear-CopilotAgentName $herdr $paneId
     exit 0
 }
 
@@ -108,3 +109,4 @@ if ($try -ge 60) {
 }
 
 Log "$name prompted with $startedTask (extra Enters: $try)"
+Clear-CopilotAgentName $herdr $paneId

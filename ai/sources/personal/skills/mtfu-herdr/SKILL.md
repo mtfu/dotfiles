@@ -73,7 +73,7 @@ Set in `%APPDATA%\herdr\config.toml`. Defaults stay active unless listed here.
 | Reopen a closed worktree of the focused space's repo | `prefix+alt+o` | `open_worktree` |
 | Close a space, keep files | `prefix+alt+x`, `prefix+shift+d` | `close_workspace` |
 | Jump to the Main space | `ctrl+alt+slash` | `[[keys.command]]`, `type = "shell"` |
-| Jump to Main's shell tab | `alt+backtick` | `[[keys.command]]`, `type = "shell"` |
+| Jump to Main's shell tab | `ctrl+alt+backslash` | `[[keys.command]]`, `type = "shell"` |
 | Split horizontal | `prefix+s` | `split_horizontal` |
 | Settings | `prefix+comma` | `settings` |
 
@@ -84,7 +84,7 @@ between Copilot and nvim in the same tab, use `cycle_pane_next` (`ctrl+alt+o`), 
 shell in `~` that the workspace-layout plugin also gives Copilot and nvim (intended), tab 2 (`tasks`) has Copilot for questions plus nvim on the
 Obsidian task list. Other tabs (e.g. `dotfiles`) are made by hand and `main.ps1` never touches
 them. Repo code goes in its own repo or worktree space. `ctrl+alt+slash` always lands on `tasks`
-and `alt+backtick` on `shell`: both focus the ids cached in `%LOCALAPPDATA%\herdr-main-id`
+and `ctrl+alt+backslash` on `shell`: both focus the ids cached in `%LOCALAPPDATA%\herdr-main-id`
 (`<space> <tasks tab> <shell tab>`), and run `dotfiles\herdr\main.ps1 [-Tab shell]` only when the
 cache is missing or stale (it recreates a closed `shell` or `tasks` tab).
 

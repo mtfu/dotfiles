@@ -42,7 +42,14 @@ if ($remoteOnly) {
     if (-not $base) { $base = $default }
 }
 
-$createArgs = @('worktree', 'create', '--cwd', $repo, '--branch', $branch, '--focus')
+# C:\repos\wt-<desc>, not herdr's default under ~\.herdr\worktrees, whose long prefix breaks checkouts
+# past Windows' 260-character path limit. mtfu/feat/9999-last-login -> wt-9999-last-login.
+$short = (($branch -replace '^mtfu/', '' -replace '^[a-z]+/', '').ToLower() -replace '[^a-z0-9_-]+', '-').Trim('-')
+$path = "C:\repos\wt-$short"
+if (Test-Path $path) { Done "Folder already exists: $path" }
+Write-Host "Path: $path"
+
+$createArgs = @('worktree', 'create', '--cwd', $repo, '--branch', $branch, '--path', $path, '--label', $short, '--focus')
 if ($base) { $createArgs += '--base', $base }
 $response = herdr @createArgs 2>&1 | Out-String | ConvertFrom-Json
 if ($response.error) { Done "Create failed: $($response.error.message)" }

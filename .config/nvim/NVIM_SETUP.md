@@ -216,12 +216,12 @@ is already what you commit from.
 | `<leader>gr` | **Review list**: every file with unreviewed changes, into quickfix. Also turns review mode on |
 | `<leader>gl` | Fuzzy-jump to a file in the list by name instead of scrolling it |
 | `<leader>gh` | **Review mode**: show/hide changes PR-style (signs, line colour, changed words, removed lines) |
-| `]c` / `[c` | Next / previous **unreviewed** hunk, showing what it replaced. In a diff (difftool, mergetool) vim's own next / previous change |
-| `gy` | **Yes**: accept (stage) the hunk and jump to the next unreviewed one in this file. Only ever accepts; `<leader>gu` undoes the accept on the ✓ hunk under the cursor, `<leader>gU` all accepts in the file |
+| `]c` / `[c` | Next / previous **unreviewed** hunk, showing what it replaced. In a finished file, `]c` opens the next file in the review list. In a diff (difftool, mergetool) vim's own next / previous change |
+| `gy` | **Yes**: accept (stage) the hunk and jump to the next unreviewed one in this file. The jump is instant; staging finishes in the background, and the statusline counts the hunks left (review mode only). Only ever accepts; `<leader>gu` undoes the accept on the ✓ hunk under the cursor, `<leader>gU` all accepts in the file |
 | `<leader>gn` | **No**: reject (discard) the hunk |
 | `]q` / `[q` | Next / previous file in the review list, landing on its first unreviewed hunk |
 | `<leader>hc` / `<leader>hs` | Needs work: comment on it, then send all comments to the agent (see Herdr keys above) |
-| *(automatic)* | The list is your progress bar: a file leaves it once nothing in it is left to review, and the title counts down. Empty means done. `<leader>gr` rebuilds it after the agent changes more |
+| *(automatic)* | The list is your progress bar: a file leaves it once nothing in it is left to review, with a `✓ <file> done. N files left` message, and the title counts down. Empty means done. `<leader>gr` rebuilds it after the agent changes more |
 
 `gy` and `<leader>gn` also work on a visual selection (only those lines),
 and `gY` / `<leader>gN` accept / reject the whole file. `ih` is a hunk

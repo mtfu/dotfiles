@@ -27,3 +27,9 @@ function Start-CopilotAgent([string]$Herdr, [string]$Pane, [string]$Source) {
     }
     throw "agent start failed for $Pane`: $output"
 }
+
+# The name exists only so the plugins can address the agent; clear it so the sidebar shows "copilot" like any other.
+function Clear-CopilotAgentName([string]$Herdr, [string]$Pane) {
+    $output = & $Herdr agent rename $Pane --clear 2>&1
+    if ($LASTEXITCODE -ne 0) { Write-PluginLog "agent rename --clear for $Pane failed: $output" }
+}

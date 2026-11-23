@@ -25,7 +25,10 @@ if ($LASTEXITCODE -ne 0) { throw "pane zoom failed for $rootPane" }
 
 # Copilot in the root pane. Not in linked worktree spaces: worktree-copilot starts it there and hands it the task.
 if (-not $linked) {
-    try { Write-PluginLog "workspace-layout: started agent $(Start-CopilotAgent $herdr $rootPane ([string]$workspace.label)) in $rootPane" } catch { Write-PluginLog "workspace-layout: ERROR $_" }
+    try {
+        Write-PluginLog "workspace-layout: started agent $(Start-CopilotAgent $herdr $rootPane ([string]$workspace.label)) in $rootPane"
+        Clear-CopilotAgentName $herdr $rootPane
+    } catch { Write-PluginLog "workspace-layout: ERROR $_" }
 }
 
 # Start nvim in the new pane once its shell shows the prompt; on timeout, send it anyway (the shell buffers input).

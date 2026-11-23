@@ -27,8 +27,9 @@ $worktrees = foreach ($repo in $repoRoots) {
                     Repo   = Split-Path $repo -Leaf
                     RepoRoot = $repo
                     Branch = $entry.Branch
-                    Space  = $space.number
+                    Space  = "$($space.number)$(if ($space.focused) { '*' })"
                     SpaceId = $space.workspace_id
+                    Focused = [bool]$space.focused
                     Agent  = $space.agent_status
                     Path   = $entry.Path
                 }
@@ -47,7 +48,7 @@ $worktrees = @($worktrees | Sort-Object Repo, Path)
 $i = 0
 $worktrees | ForEach-Object { $_ | Add-Member Pick (++$i) }
 $worktrees | Format-Table Pick, Space, Repo, Branch, Agent, Path -AutoSize | Out-Host
-Write-Host 'Space is empty for worktrees not open in herdr; picking one opens it as a new space.'
+Write-Host 'Space is empty for worktrees not open in herdr; picking one opens it as a new space. * is the space you are in.'
 
 while ($true) {
     $answer = Read-Host 'Pick (Enter to close)'
@@ -55,6 +56,7 @@ while ($true) {
     $pick = $worktrees | Where-Object { "$($_.Pick)" -eq $answer.Trim() }
     if (-not $pick) { Write-Host "No worktree '$answer'."; continue }
 
+    if ($pick.Focused) { Write-Host "Already in space $($pick.Space)."; continue }
     if ($pick.SpaceId) { herdr workspace focus $pick.SpaceId | Out-Null; exit }
     $label = (Split-Path $pick.Path -Leaf) -replace '^wt-', ''
     $response = herdr worktree open --cwd $pick.RepoRoot --path $pick.Path --label $label --focus 2>&1 | Out-String

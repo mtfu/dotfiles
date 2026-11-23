@@ -130,12 +130,12 @@ function nGuid
 {
     $guid = [guid]::NewGuid().ToString()
     Write-Host $guid
-    $guid | clip
+    $guid | Set-Clipboard
 }
 
 function cpath
 {
-    pwd | Select-Object -ExpandProperty Path | clip
+    pwd | Select-Object -ExpandProperty Path | Set-Clipboard
 }
 
 # Alias
@@ -143,6 +143,8 @@ Set-Alias vim nvim
 Set-Alias ll ls
 Set-Alias htop ntop
 Set-Alias grep findstr
+# clip.exe adds a trailing CRLF when piped from PowerShell; use clip.exe explicitly if needed.
+Set-Alias clip Set-Clipboard
 Set-Alias lg lazygit
 Set-Alias v vim
 Set-Alias ws webstorm

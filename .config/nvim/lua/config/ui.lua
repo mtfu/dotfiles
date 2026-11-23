@@ -8,9 +8,19 @@ local function preview_status()
 	return ""
 end
 
+-- Unreviewed hunks left in this file, in review mode (<leader>gr / <leader>gh).
+-- In the statusline rather than echoed on gy, which made the cursor flicker.
+local function review_status()
+	local n = vim.b.review_hunks
+	if not vim.g.review_mode or not n then
+		return ""
+	end
+	return n == 0 and "✓ reviewed" or ("%d to review"):format(n)
+end
+
 require("lualine").setup({
 	options = { theme = "gruvbox-material" },
-	sections = { lualine_x = { preview_status, "encoding", "fileformat", "filetype" } },
+	sections = { lualine_x = { review_status, preview_status, "encoding", "fileformat", "filetype" } },
 })
 vim.cmd("colorscheme gruvbox-material")
 

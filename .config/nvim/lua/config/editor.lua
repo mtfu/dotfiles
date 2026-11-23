@@ -224,6 +224,8 @@ local review_mode = false
 local function set_review_mode(on)
 	local gs = require("gitsigns")
 	review_mode = on
+	-- The statusline counts unreviewed hunks while this is on.
+	vim.g.review_mode = on
 	if on then
 		require("gitsigns.actions.preview").clear_preview_inline(vim.api.nvim_get_current_buf())
 	end
@@ -232,6 +234,9 @@ local function set_review_mode(on)
 	gs.toggle_word_diff(on)
 	gs.toggle_deleted(on)
 end
+
+-- ]q in the review list; defined with the list below.
+local review_next
 
 -- Both calls are async: preview only once the cursor has landed, or it renders
 -- at the old hunk and the move's CursorMoved clears it.
@@ -242,6 +247,13 @@ local function goto_hunk(dir)
 		return
 	end
 	local gs = require("gitsigns")
+	-- A finished file has left the review list, so ]c carries on to the next file in it.
+	if dir == "next" and vim.b.review_dropped and #(gs.get_hunks() or {}) == 0 then
+		local qf = vim.fn.getqflist({ title = 0, size = 0 })
+		if vim.startswith(qf.title, "Unreviewed") and qf.size > 0 then
+			return review_next()
+		end
+	end
 	gs.nav_hunk(dir, { target = "unstaged" }, function()
 		-- gitsigns lands [c on the previous hunk's last line; move to its first so it reads top-down like ]c.
 		if dir == "prev" then
@@ -354,17 +366,66 @@ require("gitsigns").setup({
 			end
 			return false
 		end
+		-- Staging is a git apply plus a settle delay inside gitsigns, so gy jumps to
+		-- the next hunk first and stages in the background. It stages by line range,
+		-- not by cursor, so the jump can't redirect it, and a hunk still being staged
+		-- is skipped by the next gy. Staging leaves line numbers alone, so the target
+		-- picked up front stays right. A pure deletion has no lines of its own to
+		-- range over, so it stages at the cursor and jumps once that is done.
+		local staging, seen = {}, {}
+		local function first_line(h)
+			return math.max(h.added.start, 1)
+		end
+		local function open_hunks()
+			local hunks = gs.get_hunks(bufnr) or {}
+			-- gitsigns empties its list while it re-diffs after a stage.
+			if #hunks == 0 and next(staging) then
+				hunks = seen
+			end
+			seen = hunks
+			return vim.tbl_filter(function(h)
+				return not staging[first_line(h)]
+			end, hunks)
+		end
 		map("n", "gy", function()
-			if not unstaged_hunk_at_cursor() then
+			local open, line, i = open_hunks(), vim.fn.line("."), nil
+			for k, h in ipairs(open) do
+				if line >= first_line(h) and line <= first_line(h) + math.max(h.added.count, 1) - 1 then
+					i = k
+					break
+				end
+			end
+			if not i then
 				return vim.notify("Nothing to accept here")
 			end
-			gs.stage_hunk(nil, nil, function()
-				vim.schedule(function()
-					if #(gs.get_hunks(bufnr) or {}) > 0 then
-						nav("next")()
-					end
-				end)
+			local hunk = table.remove(open, i)
+			local top, deletion = first_line(hunk), hunk.added.count == 0
+			local target = open[i] or open[1]
+			local function jump()
+				if not target or vim.api.nvim_get_current_buf() ~= bufnr then
+					return
+				end
+				vim.cmd("normal! m'")
+				vim.api.nvim_win_set_cursor(0, { first_line(target), 0 })
+				vim.cmd("normal! ^")
+				if not review_mode then
+					vim.schedule(gs.preview_hunk_inline)
+				end
+			end
+			vim.b[bufnr].review_accepting = true
+			staging[top] = true
+			gs.stage_hunk(not deletion and { top, top + hunk.added.count - 1 } or nil, nil, function(err)
+				staging[top] = nil
+				if err then
+					return vim.notify("Accept failed: " .. err, vim.log.levels.ERROR)
+				end
+				if deletion then
+					vim.schedule(jump)
+				end
 			end)
+			if not deletion then
+				jump()
+			end
 		end, "Accept hunk (stage) and go to the next one in this file")
 		local function in_head()
 			local path = vim.api.nvim_buf_get_name(bufnr)
@@ -388,7 +449,10 @@ require("gitsigns").setup({
 		map("v", "gy", function()
 			gs.stage_hunk({ vim.fn.line("."), vim.fn.line("v") })
 		end, "Accept selected lines")
-		map("n", "gY", gs.stage_buffer, "Accept whole file")
+		map("n", "gY", function()
+			vim.b[bufnr].review_accepting = true
+			gs.stage_buffer()
+		end, "Accept whole file")
 
 		map("n", "<leader>gn", gs.reset_hunk, "Reject hunk (discard)")
 		map("v", "<leader>gn", function()
@@ -449,7 +513,8 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
 })
 -- A file with nothing left to review leaves the list, so the list is the
 -- progress bar. The current entry moves to the file that followed it, or to the
--- one before it when the last file left.
+-- one before it when the last file left. Returns how many files are left, or nil
+-- when the file wasn't in the review list.
 local function drop_reviewed(buf)
 	local qf = vim.fn.getqflist({ id = 0, title = 0, idx = 0, items = 0 })
 	if not vim.startswith(qf.title, "Unreviewed") then
@@ -461,15 +526,24 @@ local function drop_reviewed(buf)
 			table.remove(qf.items, i)
 			local idx = math.min(qf.idx > i and qf.idx - 1 or qf.idx, math.max(#qf.items, 1))
 			vim.fn.setqflist({}, "r", { id = qf.id, items = qf.items, idx = idx, title = "Unreviewed (" .. #qf.items .. ")" })
-			if #qf.items == 0 then
-				vim.notify("Nothing left to review")
-			elseif i == qf.idx then
+			if #qf.items > 0 and i == qf.idx then
 				unvisited = { id = qf.id, idx = idx }
 			elseif unvisited and unvisited.id == qf.id and unvisited.idx == qf.idx then
 				unvisited.idx = idx
 			end
-			return
+			return #qf.items
 		end
+	end
+end
+
+local function file_done(buf, left)
+	local name = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ":t")
+	if left == 0 then
+		vim.notify(("✓ %s done. Nothing left to review"):format(name))
+	elseif left then
+		vim.notify(("✓ %s done. %d file%s left, ]c opens the next"):format(name, left, left == 1 and "" or "s"))
+	else
+		vim.notify(("✓ %s done"):format(name))
 	end
 end
 
@@ -512,6 +586,10 @@ vim.api.nvim_create_autocmd("User", {
 		-- Gitsigns reports 0 hunks once before its first diff, so only a file that
 		-- had hunks and now has none counts as reviewed.
 		local count = #(require("gitsigns").get_hunks(buf) or {})
+		-- For the statusline: only counts from a finished diff, so it doesn't flash 0 mid re-diff.
+		if count > 0 or vim.b[buf].review_had_hunks then
+			vim.b[buf].review_hunks = count
+		end
 		if count > 0 then
 			vim.b[buf].review_had_hunks = true
 			if vim.b[buf].review_dropped then
@@ -519,14 +597,23 @@ vim.api.nvim_create_autocmd("User", {
 			end
 		elseif vim.b[buf].review_had_hunks then
 			vim.b[buf].review_had_hunks = nil
-			drop_reviewed(buf)
+			local left = drop_reviewed(buf)
+			-- Only after accepting, or in review mode: undoing an edit back to clean
+			-- while coding isn't a review.
+			if left == 0 or review_mode or vim.b[buf].review_accepting then
+				file_done(buf, left)
+			end
+		end
+		if count == 0 then
+			vim.b[buf].review_accepting = nil
 		end
 	end,
 })
 
 -- After a drop, ]q opens the new current entry (see unvisited) and counts on
 -- from there. Anywhere else, including the quickfix window, it is a plain :cnext.
-vim.keymap.set("n", "]q", function()
+-- ]c in a finished file does the same.
+review_next = function()
 	local qf = vim.fn.getqflist({ id = 0, idx = 0, size = 0 })
 	local cmd = vim.v.count1 .. "cnext"
 	if unvisited and unvisited.id == qf.id and unvisited.idx == qf.idx then
@@ -537,12 +624,14 @@ vim.keymap.set("n", "]q", function()
 	if not ok then
 		vim.notify(err:gsub("^.-:E", "E"), vim.log.levels.WARN)
 	end
-end, { desc = "Next quickfix entry" })
+end
+vim.keymap.set("n", "]q", review_next, { desc = "Next quickfix entry" })
 -- A fully accepted file never gets a hunk; don't jump later when you edit it.
 vim.api.nvim_create_autocmd("BufLeave", {
 	group = review,
 	callback = function(ev)
 		vim.b[ev.buf].review_pending = nil
+		vim.b[ev.buf].review_accepting = nil
 	end,
 })
 
