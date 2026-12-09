@@ -23,6 +23,8 @@ Link "$env:USERPROFILE\.ideavimrc" "$dotfiles\.ideavimrc"
 Link "$env:USERPROFILE\.config\starship.toml" "$dotfiles\.starship\starship.toml"
 Link "$env:APPDATA\herdr\config.toml" "$dotfiles\herdr\config.toml"
 Link "$env:APPDATA\herdr\agent-detection\copilot.toml" "$dotfiles\herdr\agent-detection\copilot.toml"
+Link "$env:USERPROFILE\.config\herdr-app\keys.json" "$dotfiles\herdr-app\keys.json"
+Link "$env:USERPROFILE\.config\herdr-app\themes\gruvbox.json" "$dotfiles\herdr-app\themes\gruvbox.json"
 
 ## AI instructions and skills for Copilot CLI and Claude Code
 & "$dotfiles\ai\setup.ps1" -path $path

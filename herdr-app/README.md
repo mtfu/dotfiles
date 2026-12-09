@@ -38,13 +38,8 @@ were the missing event hooks (layout only for scripted spaces) and remove-worktr
 ## Install (when trying it)
 
 1. Install the app from <https://herdr.dev> and read the installer before running it.
-2. Link the config into `~\.config\herdr-app` (the app doesn't read `%APPDATA%\herdr\config.toml`). The app
-   writes its own `keys.json` on first start, so move that aside first:
-   ```powershell
-   Move-Item ~\.config\herdr-app\keys.json ~\.config\herdr-app\keys.default.json
-   New-Item -ItemType SymbolicLink ~\.config\herdr-app\keys.json -Target ~\dotfiles\herdr-app\keys.json
-   New-Item -ItemType SymbolicLink ~\.config\herdr-app\themes\gruvbox.json -Target ~\dotfiles\herdr-app\themes\gruvbox.json
-   ```
+2. Run `..\updateSymbolicLinks.ps1`: it links `keys.json` and `themes\gruvbox.json` into `~\.config\herdr-app`
+   (the app doesn't read `%APPDATA%\herdr\config.toml`), replacing the `keys.json` the app writes on first start.
    `keys.json` = the shipped defaults + mine, since an edited keys file replaces the defaults. After an app
    upgrade, compare it with the new `defaults/keys.json`.
 3. In `settings.json`: `"theme": "gruvbox"`, and `"worktrees": { "directory": "C:\\repos" }` for the
