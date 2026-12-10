@@ -9,7 +9,7 @@ used exists, and `alt-m` and `ctrl-b v` work. The rest is untested, see the end.
 | TUI flow | In the app | How |
 |---|---|---|
 | Agent status for Copilot | Native | Copilot 1.0.123 emits OSC 7501; `agent-detection\copilot.toml` and `herdr integration` aren't needed |
-| next/prev agent (`ctrl+alt+i/u`) | Native | `agent.next` / `agent.prev` |
+| next/prev agent (`ctrl+alt+u/i`) | Native | `agent.next` / `agent.prev` |
 | focus agent 1–9 (`prefix+alt+N`) | Native | `alt-shift-N` → `agent.select:N` |
 | next/prev tab (`ctrl+alt+m/n`) | Native | `tab.next` / `tab.prev` (needs the AltGr layout, see below) |
 | next/prev space (`ctrl+alt+j/k`) | Native | `space.next` / `space.prev` |
