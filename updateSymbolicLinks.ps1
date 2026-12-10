@@ -25,6 +25,8 @@ Link "$env:APPDATA\herdr\config.toml" "$dotfiles\herdr\config.toml"
 Link "$env:APPDATA\herdr\agent-detection\copilot.toml" "$dotfiles\herdr\agent-detection\copilot.toml"
 Link "$env:USERPROFILE\.config\herdr-app\keys.json" "$dotfiles\herdr-app\keys.json"
 Link "$env:USERPROFILE\.config\herdr-app\themes\gruvbox.json" "$dotfiles\herdr-app\themes\gruvbox.json"
+Link "$env:USERPROFILE\.config\herdr-app\layouts\mtfu.json" "$dotfiles\herdr-app\layouts\mtfu.json"
+Link "$env:USERPROFILE\.config\herdr-app\mods\pane-nav" "$dotfiles\herdr-app\mods\pane-nav"
 
 ## AI instructions and skills for Copilot CLI and Claude Code
 & "$dotfiles\ai\setup.ps1" -path $path
