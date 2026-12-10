@@ -17,7 +17,7 @@ used exists, and `alt-m` and `ctrl-b v` work. The rest is untested, see the end.
 | zoom, split, settings, close space | Native | default `ctrl-shift-z`, `ctrl-shift-e`, `ctrl-,`; `alt-shift-x` → `space.close` |
 | goto picker (`ctrl+alt+g`) | Native-ish | `app.palette` + the agents sidebar (no b/w/i/d state filter keys) |
 | toasts when an agent finishes | Native | clickable toasts |
-| cycle panes (`ctrl+alt+o`) | Approximate | `pane.go:right` / `:left`; no wrap-around cycling |
+| cycle panes (`ctrl+alt+o`) | Ported | `mods\pane-nav` (`pane-nav.next` / `.prev`), with wrap-around |
 | Main space + jumps (`ctrl+alt+/`, `ctrl+alt+\`) | Ported | `main.ps1` (`alt-m`) builds Main and moves it first; then `alt-1` + `ctrl-2` (tasks) / `ctrl-1` (shell) are plain keys. No id cache |
 | workspace-layout plugin (Copilot left zoomed, nvim right) | Ported, partly | `New-AgentSpace` in `app.ps1`. **Only spaces my scripts make** get it: the app has no event hooks, so a space made by hand stays one shell |
 | worktree-copilot plugin + task file | Ported | `new-agent-space.ps1 -Task '...'`: same task folder and `.started.md` rename, Copilot started with `-i` |
@@ -27,19 +27,21 @@ used exists, and `alt-m` and `ctrl-b v` work. The rest is untested, see the end.
 | reopen space (zoxide + fzf, `prefix+shift+o`) | Ported | `open-space.ps1` (`alt-shift-o`) |
 | list worktrees (`prefix+alt+l`) | Ported | `list-worktrees.ps1` (`alt-shift-w`) |
 | open worktree (`prefix+alt+o`) | Covered | `open-space.ps1` / `list-worktrees.ps1`, or the app's `worktree` mod |
-| `last_pane` (`ctrl+alt+p`), back-jump across spaces | **Lost** | no command; `pane.go` remembers focus only inside a tab |
+| `last_pane` (`ctrl+alt+p`), back-jump across spaces | Ported | `mods\pane-nav` (`pane-nav.last`) records focus and jumps back across tabs and spaces. Mod commands only reach a shown copy, so it sits in an empty strip of `layouts\mtfu.json`, a clone of `main` that no longer gets upgrades |
 | `open_notification_target` (`prefix+o`) | **Lost** | click the toast instead |
-| prefix key (`ctrl+b` …) | Native | keys.json takes key sequences (`"ctrl-b v"`); the TUI's prefix keys are mirrored, except `;` and `o` (lost above), `r` (no resize mode) and `q` (no detach) |
+| prefix key (`ctrl+b` …) | Native | keys.json takes key sequences (`"ctrl-b v"`); the TUI's prefix keys are mirrored, except `o` (lost above), `r` (no resize mode) and `q` (no detach) |
 | popups over the layout | **Lost** | scripts run in a new tab that closes itself |
 
-So: about 11 native, 8 ported through scripts, 3 lost. The porting was mostly mechanical. The hard parts
+So: about 11 native, 10 ported through scripts and mods, 2 lost. The porting was mostly mechanical. The hard parts
 were the missing event hooks (layout only for scripted spaces) and remove-worktree killing itself.
 
 ## Install (when trying it)
 
 1. Install the app from <https://herdr.dev> and read the installer before running it.
-2. Run `..\updateSymbolicLinks.ps1`: it links `keys.json` and `themes\gruvbox.json` into `~\.config\herdr-app`
+2. Run `..\updateSymbolicLinks.ps1`: it links `keys.json`, `themes\gruvbox.json`, `layouts\mtfu.json` and
+   `mods\pane-nav` into `~\.config\herdr-app`
    (the app doesn't read `%APPDATA%\herdr\config.toml`), replacing the `keys.json` the app writes on first start.
+   Pick the `mtfu` layout (palette → layout), else `ctrl+alt+o/p` do nothing.
    `keys.json` = the shipped defaults + mine, since an edited keys file replaces the defaults. After an app
    upgrade, compare it with the new `defaults/keys.json`.
 3. In `settings.json`: `"theme": "gruvbox"`, and `"worktrees": { "directory": "C:\\repos" }` for the

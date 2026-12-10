@@ -26,7 +26,9 @@ Link "$env:APPDATA\herdr\agent-detection\copilot.toml" "$dotfiles\herdr\agent-de
 Link "$env:USERPROFILE\.config\herdr-app\keys.json" "$dotfiles\herdr-app\keys.json"
 Link "$env:USERPROFILE\.config\herdr-app\themes\gruvbox.json" "$dotfiles\herdr-app\themes\gruvbox.json"
 Link "$env:USERPROFILE\.config\herdr-app\layouts\mtfu.json" "$dotfiles\herdr-app\layouts\mtfu.json"
-Link "$env:USERPROFILE\.config\herdr-app\mods\pane-nav" "$dotfiles\herdr-app\mods\pane-nav"
+# The app ignores symlinked mod folders, so link the files.
+Link "$env:USERPROFILE\.config\herdr-app\mods\pane-nav\main.js" "$dotfiles\herdr-app\mods\pane-nav\main.js"
+Link "$env:USERPROFILE\.config\herdr-app\mods\pane-nav\mod.json" "$dotfiles\herdr-app\mods\pane-nav\mod.json"
 
 ## AI instructions and skills for Copilot CLI and Claude Code
 & "$dotfiles\ai\setup.ps1" -path $path
