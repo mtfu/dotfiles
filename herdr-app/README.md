@@ -1,8 +1,8 @@
-# herdr app port (experiment, untested)
+# herdr app port (experiment)
 
 A port of my TUI flows (`..\herdr`) to the **herdr app** (herdr-app, a GPUI desktop app on herdr-core).
-The TUI files are untouched; both can live side by side. **Nothing here has run**: the app isn't installed,
-so every script is written against the docs (`defaults/AGENTS.md`, `SKILL.md`, `src/window.rs`) only.
+The TUI files are untouched; both can live side by side. Checked against herdr-app 0.1.21: every command
+used exists, and `alt-m` and `ctrl-b v` work. The rest is untested, see the end.
 
 ## Verdict per flow
 
@@ -11,7 +11,7 @@ so every script is written against the docs (`defaults/AGENTS.md`, `SKILL.md`, `
 | Agent status for Copilot | Native | Copilot 1.0.123 emits OSC 7501; `agent-detection\copilot.toml` and `herdr integration` aren't needed |
 | next/prev agent (`ctrl+alt+i/u`) | Native | `agent.next` / `agent.prev` |
 | focus agent 1–9 (`prefix+alt+N`) | Native | `alt-shift-N` → `agent.select:N` |
-| next/prev tab (`ctrl+alt+m/n`) | Native | `tab.next` / `tab.prev` (`ctrl+alt+m` may type µ, see below) |
+| next/prev tab (`ctrl+alt+m/n`) | Native | `tab.next` / `tab.prev` (needs the AltGr layout, see below) |
 | next/prev space (`ctrl+alt+j/k`) | Native | `space.next` / `space.prev` |
 | switch to space 1–9 | Native | default `alt-1..9` |
 | zoom, split, settings, close space | Native | default `ctrl-shift-z`, `ctrl-shift-e`, `ctrl-,`; `alt-shift-x` → `space.close` |
@@ -29,10 +29,10 @@ so every script is written against the docs (`defaults/AGENTS.md`, `SKILL.md`, `
 | open worktree (`prefix+alt+o`) | Covered | `open-space.ps1` / `list-worktrees.ps1`, or the app's `worktree` mod |
 | `last_pane` (`ctrl+alt+p`), back-jump across spaces | **Lost** | no command; `pane.go` remembers focus only inside a tab |
 | `open_notification_target` (`prefix+o`) | **Lost** | click the toast instead |
-| prefix key (`ctrl+b` …) | **Lost** | keys.json has no chords or prefix; everything is one chord |
+| prefix key (`ctrl+b` …) | Native | keys.json takes key sequences (`"ctrl-b v"`); the TUI's prefix keys are mirrored, except `;` and `o` (lost above), `r` (no resize mode) and `q` (no detach) |
 | popups over the layout | **Lost** | scripts run in a new tab that closes itself |
 
-So: about 10 native, 8 ported through scripts, 4 lost. The porting was mostly mechanical. The hard parts
+So: about 11 native, 8 ported through scripts, 3 lost. The porting was mostly mechanical. The hard parts
 were the missing event hooks (layout only for scripted spaces) and remove-worktree killing itself.
 
 ## Install (when trying it)
@@ -57,9 +57,11 @@ were the missing event hooks (layout only for scripted spaces) and remove-worktr
 
 ## Test first (unverified assumptions)
 
-- **AltGr**: on Windows ctrl+alt is AltGr, and AltGr combinations that type a character go to the
-  terminal. On a Danish keyboard `ctrl+alt+m` is µ; digits and `/` (`{`, `@`) are out, so the Main jump is
-  now `alt-1`. Check every `ctrl-alt-*` key.
+- **AltGr**: on Windows ctrl+alt is AltGr, and when ctrl+alt+key types a character on the layout, the
+  app types it and skips the binding (herdr-app#12, no setting for it). `..\us-intl` is a US layout whose
+  AltGr only types æ ø å (z/l/w), so every other `ctrl-alt-*` key reaches the app. Don't bind
+  `ctrl-alt-z/l/w`. Check every `ctrl-alt-*` key.
+- `ctrl-b shift-1..9` and `ctrl-b shift-/`: like `alt-shift-1..9`, the key name may need to be `!`, `?`.
 - `alt-shift-1..9` on a Danish layout (shift+1 is `!`): the key name may need to be `alt-!`.
 - `alt-shift-o`, `alt-m`: make sure AHK (`focusprograms.ahk` binds alt+o/y/u) doesn't take them.
 - `terminal.open` argv runs inside the interactive shell, and `$env:HC_TERMINAL_ID` is set there.
