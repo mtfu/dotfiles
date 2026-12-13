@@ -214,6 +214,7 @@ is already what you commit from.
 | Key | Does |
 |---|---|
 | `<leader>gr` | **Review list**: every file with unreviewed changes, into quickfix. Also turns review mode on |
+| `<leader>gR` | **Review a branch**: an agent's commits since the default branch become unstaged changes again (`git reset --mixed <merge-base>`, after a confirm), then `<leader>gr`. Commit what you accept in lazygit |
 | `<leader>gl` | Fuzzy-jump to a file in the list by name instead of scrolling it |
 | `<leader>gh` | **Review mode**: show/hide changes PR-style (signs, line colour, changed words, removed lines) |
 | `]c` / `[c` | Next / previous **unreviewed** hunk, showing what it replaced. In a finished file, `]c` opens the next file in the review list. In a diff (difftool, mergetool) vim's own next / previous change |

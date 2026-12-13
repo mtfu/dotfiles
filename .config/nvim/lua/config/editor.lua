@@ -467,7 +467,7 @@ require("gitsigns").setup({
 -- Review loop: jump between files Copilot touched
 vim.keymap.set("n", "<leader>gg", builtin.git_status, { desc = "Changed files" })
 
-vim.keymap.set("n", "<leader>gr", function()
+local function open_review()
 	local items = unreviewed()
 	if not items then
 		return vim.notify("not a git repo", vim.log.levels.ERROR)
@@ -478,7 +478,44 @@ vim.keymap.set("n", "<leader>gr", function()
 	vim.fn.setqflist({}, " ", { items = items, title = "Unreviewed (" .. #items .. ")" })
 	set_review_mode(true)
 	vim.cmd("copen")
-end, { desc = "Review: files with unreviewed changes" })
+end
+vim.keymap.set("n", "<leader>gr", open_review, { desc = "Review: files with unreviewed changes" })
+
+-- Agents commit on their own branch. <leader>gR turns the branch's commits since
+-- the default branch back into unstaged changes, so the normal loop reviews them.
+vim.keymap.set("n", "<leader>gR", function()
+	local function git(args)
+		local res = vim.system(vim.list_extend({ "git" }, args), { text = true }):wait()
+		return res.code == 0 and vim.trim(res.stdout or "") or nil
+	end
+	local head = git({ "rev-parse", "--abbrev-ref", "HEAD" })
+	if not head then
+		return vim.notify("not a git repo", vim.log.levels.ERROR)
+	end
+	local name = (git({ "rev-parse", "--abbrev-ref", "origin/HEAD" }) or "origin/main"):gsub("^origin/", "")
+	if head == name then
+		return vim.notify("On " .. name .. ": nothing to uncommit", vim.log.levels.WARN)
+	end
+	-- Worktrees branch from origin/<default>; a stale local <default> would uncommit upstream work too.
+	local default = name
+	if git({ "rev-parse", "--verify", "--quiet", "refs/remotes/origin/" .. name }) then
+		default = "origin/" .. name
+	end
+	local base = git({ "merge-base", "HEAD", default })
+	local count = base and tonumber(git({ "rev-list", "--count", base .. "..HEAD" }))
+	if not count or count == 0 then
+		return vim.notify("No commits since " .. default)
+	end
+	local msg = ("Uncommit %d commit(s) on %s since %s for review?"):format(count, head, default)
+	if vim.fn.confirm(msg, "&Yes\n&No", 2) ~= 1 then
+		return
+	end
+	if not git({ "reset", "--mixed", "--quiet", base }) then
+		return vim.notify("git reset failed", vim.log.levels.ERROR)
+	end
+	vim.cmd("checktime")
+	open_review()
+end, { desc = "Review branch: uncommit it since the default branch" })
 
 -- Opening a file from the review list (]q, Enter in quickfix) lands on its first
 -- unreviewed hunk. gitsigns diffs asynchronously, so a file it hasn't diffed yet
@@ -541,7 +578,7 @@ local function file_done(buf, left)
 	if left == 0 then
 		vim.notify(("✓ %s done. Nothing left to review"):format(name))
 	elseif left then
-		vim.notify(("✓ %s done. %d file%s left, ]c opens the next"):format(name, left, left == 1 and "" or "s"))
+		vim.notify(("✓ %s done. %d file%s left"):format(name, left, left == 1 and "" or "s"))
 	else
 		vim.notify(("✓ %s done"):format(name))
 	end
@@ -603,6 +640,12 @@ vim.api.nvim_create_autocmd("User", {
 			if left == 0 or review_mode or vim.b[buf].review_accepting then
 				file_done(buf, left)
 			end
+			-- Accepting the last hunk carries on to the next file, so gy is the whole loop.
+			if left and left > 0 and vim.b[buf].review_accepting and buf == vim.api.nvim_get_current_buf() then
+				vim.schedule(function()
+					review_next(1)
+				end)
+			end
 		end
 		if count == 0 then
 			vim.b[buf].review_accepting = nil
@@ -613,11 +656,12 @@ vim.api.nvim_create_autocmd("User", {
 -- After a drop, ]q opens the new current entry (see unvisited) and counts on
 -- from there. Anywhere else, including the quickfix window, it is a plain :cnext.
 -- ]c in a finished file does the same.
-review_next = function()
+review_next = function(n)
+	n = type(n) == "number" and n or vim.v.count1
 	local qf = vim.fn.getqflist({ id = 0, idx = 0, size = 0 })
-	local cmd = vim.v.count1 .. "cnext"
+	local cmd = n .. "cnext"
 	if unvisited and unvisited.id == qf.id and unvisited.idx == qf.idx then
-		cmd = math.min(qf.idx + vim.v.count1 - 1, qf.size) .. "cc"
+		cmd = math.min(qf.idx + n - 1, qf.size) .. "cc"
 	end
 	unvisited = nil
 	local ok, err = pcall(vim.cmd, cmd)

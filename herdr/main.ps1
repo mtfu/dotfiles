@@ -1,6 +1,5 @@
-# Focus the "Main" space, the home base. Tab 1 "shell" is a shell in ~; when Main is created, the
-# workspace-layout plugin also puts Copilot and nvim in it (intended). Tab 2 "tasks" has Copilot
-# next to nvim on the Obsidian task list. Other tabs (dotfiles etc.) are
+# Focus the "Main" space, the home base. Tab 1 "shell" is a plain shell in ~ (workspace-layout leaves
+# Main alone). Tab 2 "tasks" has Main's only Copilot, next to nvim on the Obsidian task list. Other tabs (dotfiles etc.) are
 # made by hand and left alone. -Tab picks where to land; creates whatever is missing.
 # config.toml focuses the cached ids straight from cmd (fast) and only runs this script when that fails.
 param([ValidateSet('shell', 'tasks')][string]$Tab = 'tasks')

@@ -351,7 +351,11 @@ function M.send_review()
 	end
 
 	resolve(function(agent)
-		local lines = { "Address these review comments:", "" }
+		-- Staged means accepted, so the agent must not stage or commit while I review.
+		local lines = {
+			"Address these review comments. I'm mid-review: leave your changes unstaged, don't stage or commit.",
+			"",
+		}
 		for i, item in ipairs(items) do
 			local loc = location(relative(agent, item.path), item.first, item.last)
 			table.insert(lines, string.format("%d. %s - %s", i, loc, item.text))

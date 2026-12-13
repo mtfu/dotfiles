@@ -149,6 +149,8 @@ Set-Alias lg lazygit
 Set-Alias v vim
 Set-Alias ws webstorm
 Set-Alias rs rider
+# Git Bash, so scripts see Windows tools (auth0, jq). Plain bash stays WSL.
+Set-Alias gbash "C:\Program Files\Git\bin\bash.exe"
 
 # Env
 $env:GIT_SSH = "C:\Windows\system32\OpenSSH\ssh.exe"

@@ -11,8 +11,8 @@ cycle_pane_next = ["prefix+tab", "ctrl+alt+o"]
 cycle_pane_previous = ["prefix+shift+tab", "ctrl+alt+shift+o"]
 
 # Positional cycling through the agent list.
-next_agent = ["prefix+a", "ctrl+alt+i"]
-previous_agent = ["prefix+shift+a", "ctrl+alt+u"]
+next_agent = ["prefix+a", "ctrl+alt+u"]
+previous_agent = ["prefix+shift+a", "ctrl+alt+i"]
 focus_agent = "prefix+alt+1..9"
 # Jump straight to whatever raised the last notification.
 open_notification_target = "prefix+o"
@@ -43,7 +43,7 @@ key = "ctrl+alt+slash"
 type = "shell"
 command = '(for /f "tokens=1,2" %a in (%LOCALAPPDATA%\herdr-main-id) do @herdr workspace focus %a && herdr tab focus %b) || pwsh -NoProfile -File "%USERPROFILE%\dotfiles\herdr\main.ps1"'
 
-# Jump to Main's "shell" tab: a shell in ~ (z around, one-off commands), laid out with Copilot and nvim by workspace-layout.
+# Jump to Main's "shell" tab: a plain shell in ~ (z around, one-off commands); workspace-layout leaves Main alone.
 [[keys.command]]
 key = "ctrl+alt+backslash"
 type = "shell"
@@ -90,6 +90,14 @@ type = "popup"
 command = 'pwsh -NoProfile -File "%USERPROFILE%\dotfiles\herdr\list-worktrees.ps1"'
 width = "80%"
 height = "50%"
+
+# Close finished worktrees across all repos: fzf multi-pick, closeable ones (clean, PR done) preselected.
+[[keys.command]]
+key = "prefix+alt+c"
+type = "popup"
+command = 'pwsh -NoProfile -File "%USERPROFILE%\dotfiles\herdr\prune-worktrees.ps1"'
+width = "90%"
+height = "80%"
 
 [theme]
 name = "gruvbox"

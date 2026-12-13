@@ -41,7 +41,7 @@ bindings straight from the running server, which always beats this file.
 | ● `prefix+shift+1..9` | Switch to space N |
 | ● `ctrl+alt+j` / `ctrl+alt+k` | Next / previous space |
 | ● `ctrl+alt+/` | Go to the "Main" space, always on its `tasks` tab: Copilot (`$OBSIDIAN_VAULT`, else Desktop) + nvim on Obsidian `01 - Next Actions.md`; creates what is missing (`main.ps1`) |
-| ● `` alt+` `` | Go to Main's `shell` tab (tab 1): a shell in `~` (with Copilot and nvim from workspace-layout), for jumping around with `z` (`main.ps1 -Tab shell`) |
+| ● `` alt+` `` | Go to Main's `shell` tab (tab 1): a plain shell in `~`, for jumping around with `z` (`main.ps1 -Tab shell`) |
 | `prefix+w` | Space picker |
 | ● `prefix+alt+x` / `prefix+shift+d` | Close the space, keep the files (`close_workspace`) |
 | ● `prefix+alt+d` | Remove the space's worktree, then its branch (popup, `remove-worktree.ps1`; asks before discarding changes or force-deleting an unmerged branch) |
@@ -50,6 +50,7 @@ bindings straight from the running server, which always beats this file.
 | ● `prefix+shift+o` | Reopen a closed space: fzf over zoxide folders; worktrees reopen as worktree spaces, an open one is focused (popup, `open-space.ps1`) |
 | ● `prefix+alt+o` | Reopen a closed (not deleted) worktree of the focused space's repo (native `open_worktree`) |
 | ● `prefix+alt+l` | List the linked worktrees of all repos (`C:\repos`, dotfiles), open or not; type a pick number to focus its space or open it as one (popup, `list-worktrees.ps1`) |
+| ● `prefix+alt+c` | Close finished worktrees across all repos: fzf multi-pick (Tab); closeable ones (clean, remote branch gone or merged) start picked, plus orphan `C:\repos\wt-*` folders; removes each worktree, its branch and its Stories.md Branch cell (popup, `prune-worktrees.ps1`) |
 | `prefix+shift+n` | New space |
 
 ## Agents
@@ -57,8 +58,8 @@ bindings straight from the running server, which always beats this file.
 | Key | Action |
 |---|---|
 | ● `prefix+alt+1..9` | Focus agent N in the sidebar |
-| ● `prefix+a` / `ctrl+alt+i` | Next agent |
-| ● `prefix+shift+a` / `ctrl+alt+u` | Previous agent |
+| ● `prefix+a` / `ctrl+alt+u` | Next agent |
+| ● `prefix+shift+a` / `ctrl+alt+i` | Previous agent |
 | ● `prefix+g` / `ctrl+alt+g` | Goto picker — `b`/`w`/`i`/`d` to filter by state, `/` to search |
 | `prefix+o` | Jump to the agent behind the visible popup (only while it is on screen) |
 
@@ -102,7 +103,7 @@ picker if you don't.
 
 ## Main flow (tasks while coding)
 
-Main is the home base. Tab 1 (`shell`) is a shell in `~`, laid out with Copilot and nvim by workspace-layout: quick one-offs, `z` into a
+Main is the home base. Tab 1 (`shell`) is a plain shell in `~` (no Copilot; workspace-layout leaves Main alone): quick one-offs, `z` into a
 repo, `prefix+alt+n` from there for a worktree space. Tab 2 (`tasks`) shows the Obsidian task
 list (`01 - Next Actions.md`) next to Copilot. Add other tabs (e.g. `dotfiles`) by hand when needed;
 `main.ps1` leaves them alone. Repo code goes in its own repo or worktree space.

@@ -100,10 +100,14 @@ First check it actually belongs in a skill and not in `ai/instructions/copilot-i
 
 ## Current instructions
 
-`ai/instructions/copilot-instructions.md` — no unrelated changes bundled in; the AI commits only
-mechanical changes (formatting, typos, renames, generated files) and leaves anything with logic in
-it **unstaged** for me to review; it must **never** run `git push`; no AI attribution trailers in
-commit messages. Also: short code comments, reviews run the `code-review` agent (plus
+The instructions file is loaded into every session. Keep it short: every line is paid for on every turn.
+Anything that only matters in one situation belongs in a skill.
+
+`ai/instructions/copilot-instructions.md` — on a feature branch the AI
+commits its work there (the unmerged branch is unreviewed; `<leader>gR` in nvim unstages it for review),
+on the default branch it commits only mechanical changes and leaves logic **unstaged**; it must
+**never** run `git push`; no AI attribution trailers in
+commit messages. Also: PowerShell 7 only, reviews run the `code-review` agent (plus
 `security-review` when relevant) and I check its findings against the request, and open questions batched with recommended answers.
 
 ## Current skills

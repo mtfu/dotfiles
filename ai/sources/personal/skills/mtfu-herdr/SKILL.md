@@ -56,7 +56,7 @@ Set in `%APPDATA%\herdr\config.toml`. Defaults stay active unless listed here.
 
 | Action | Key | Config key |
 |---|---|---|
-| Next / previous agent (positional) | `prefix+a`, `ctrl+alt+i` / `prefix+shift+a`, `ctrl+alt+u` | `next_agent`, `previous_agent` |
+| Next / previous agent (positional) | `prefix+a`, `ctrl+alt+u` / `prefix+shift+a`, `ctrl+alt+i` | `next_agent`, `previous_agent` |
 | Focus agent 1–9 | `prefix+alt+1..9` | `focus_agent` |
 | Back-jump to previous pane (history, crosses tabs and spaces) | `prefix+semicolon`, `ctrl+alt+p` | `last_pane` |
 | Toggle / cycle panes in the current tab | `prefix+tab`, `ctrl+alt+o` / `prefix+shift+tab`, `ctrl+alt+shift+o` | `cycle_pane_next`, `cycle_pane_previous` |
@@ -81,7 +81,7 @@ Set in `%APPDATA%\herdr\config.toml`. Defaults stay active unless listed here.
 between Copilot and nvim in the same tab, use `cycle_pane_next` (`ctrl+alt+o`), not `last_pane`.
 
 **Main space** (the home base, replaces the old Desk and Workflow spaces): tab 1 (`shell`) is a
-shell in `~` that the workspace-layout plugin also gives Copilot and nvim (intended), tab 2 (`tasks`) has Copilot for questions plus nvim on the
+plain shell in `~` (workspace-layout leaves Main alone, so no Copilot there), tab 2 (`tasks`) has Main's only Copilot, for questions, plus nvim on the
 Obsidian task list. Other tabs (e.g. `dotfiles`) are made by hand and `main.ps1` never touches
 them. Repo code goes in its own repo or worktree space. `ctrl+alt+slash` always lands on `tasks`
 and `ctrl+alt+backslash` on `shell`: both focus the ids cached in `%LOCALAPPDATA%\herdr-main-id`
@@ -152,12 +152,14 @@ My plugin `mtfu.worktree-copilot` (`dotfiles\herdr\plugins\worktree-copilot`) st
 every new worktree. To give that agent a task, write it **before** `herdr worktree create` to
 `%LOCALAPPDATA%\herdr-worktree-tasks\<slug>.md`, where `<slug>` is the branch name lowercased with
 every run of characters outside `a-z0-9_-` replaced by `-` and trimmed of `-`
-(`feature/123-login` → `feature-123-login`). The plugin waits until the agent is idle,
-prompts "Read the task in <file> and do it.", and renames the file to `.started.md` so a reopen
-doesn't repeat it. Make the task self-contained: the new agent has none of your context.
+(`feature/123-login` → `feature-123-login`). The plugin renames the file to `.started.md` (so a
+reopen doesn't repeat it) and starts Copilot with `-i "Read the task in <file> and do it."`, which
+Copilot runs once it has loaded. Make the task self-contained: the new agent has none of your context.
 
 My plugin `mtfu.workspace-layout` (`dotfiles\herdr\plugins\workspace-layout`) gives every new
-workspace, worktree or not, a second pane split right and zooms the first. Copilot runs in `p1`.
+workspace, worktree or not, a second pane split right and zooms the first. Copilot runs in `p1`,
+except in a main-checkout space that `herdr worktree create` opens alongside a new worktree (herdr
+opens the repo's space when it isn't open yet); that one gets no Copilot.
 
 For an ADO story, the task file always points the new agent at the vault initiative's `START-HERE.md`,
 `Tasks.md` and `Stories.md` (`obsidian-vault` skill); record the story there first if it isn't yet.
