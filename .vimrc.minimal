@@ -2,18 +2,24 @@ set backspace=indent,eol,start
 set clipboard=unnamed,unnamedplus
 
 " ----------------------------------------------------------------------------
-" <Space>m in a git commit buffer asks Haiku (via the Copilot CLI) for a commit
-" message. Runs in the background (~15s); the result is inserted at the top, so
-" `u` drops it. nvim only, since it uses jobstart().
+" <Space>m in a git commit buffer asks an agent CLI for a commit message: the
+" first installed one in ~/dotfiles/herdr/shared/flow.json (agents, in priority
+" order) that has a one-shot command below. Runs in the background (~15s); the
+" result is inserted at the top, so `u` drops it. nvim only (jobstart()).
 "
-"   SuggestCommit()  pipes prompt + staged diff to `copilot` as a background job
+"   SuggestCommit()  pipes prompt + staged diff to the agent as a background job
 "   OnStdout()       collects the reply
 "   OnExit()         cleans the reply up and inserts it into the buffer
 " ----------------------------------------------------------------------------
 if has('nvim')
   let mapleader = ' '
 
-  let s:model = 'claude-haiku-5.5'
+  " One-shot commands that read the prompt on stdin and print only the reply.
+  let s:oneshot = {
+        \ 'claude': ['claude', '-p', '--model', 'haiku', '--tools', ''],
+        \ 'codex': ['codex', 'exec', '--color', 'never', '--skip-git-repo-check'],
+        \ 'copilot': ['copilot', '-s', '--no-color', '--model', 'claude-haiku-5.5'],
+        \ }
   let s:max_diff_lines = 2000
   " git's '# ------------------------ >8 ------------------------' line;
   " with commit.verbose the diff is shown below it.
@@ -35,20 +41,43 @@ if has('nvim')
       return
     endif
 
-    let l:job = jobstart(['copilot', '-s', '--no-color', '--model', s:model], {
+    let l:agent = s:Agent()
+    if empty(l:agent)
+      echohl ErrorMsg | echo 'No agent CLI from flow.json is installed' | echohl None
+      return
+    endif
+
+    let l:job = jobstart(s:oneshot[l:agent], {
           \ 'buf': bufnr(),
           \ 'stdout_buffered': 1,
           \ 'on_stdout': function('s:OnStdout'),
           \ 'on_exit': function('s:OnExit'),
           \ })
     if l:job <= 0
-      echohl ErrorMsg | echo 'Could not start copilot' | echohl None
+      echohl ErrorMsg | echo 'Could not start ' . l:agent | echohl None
       return
     endif
 
     call chansend(l:job, [s:prompt, ''] + l:diff[: s:max_diff_lines])
     call chanclose(l:job, 'stdin')
-    echo 'Asking Haiku for a commit message...'
+    echo 'Asking ' . l:agent . ' for a commit message...'
+  endfunction
+
+  " The first agent in flow.json that is on PATH and has a one-shot command.
+  " Without flow.json, the order of s:oneshot's keys as listed above.
+  function! s:Agent() abort
+    let l:file = expand('~/dotfiles/herdr/shared/flow.json')
+    try
+      let l:order = map(json_decode(join(readfile(l:file), "\n")).agents, {_, a -> a.run})
+    catch
+      let l:order = ['claude', 'codex', 'copilot']
+    endtry
+    for l:run in l:order
+      if has_key(s:oneshot, l:run) && executable(l:run)
+        return l:run
+      endif
+    endfor
+    return ''
   endfunction
 
   " Prefer the diff commit.verbose already put in the buffer; fall back to git.

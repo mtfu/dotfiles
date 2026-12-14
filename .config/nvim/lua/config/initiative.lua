@@ -101,4 +101,21 @@ vim.keymap.set("n", "<leader>nt", function()
 	M.open("Tasks.md")
 end, { desc = "notes: this checkout's initiative Tasks" })
 
+-- GTD lists, the same keys as in my .obsidian.vimrc. Found by name, since the number differs per vault
+-- (Tickler is 05 at work, 07 at home) and so does the case ("Waiting For" / "Waiting for").
+local gtd = { i = "Inbox", a = "Next Actions", w = "Waiting For", s = "Someday Maybe", p = "Projects", t = "Tickler" }
+for key, name in pairs(gtd) do
+	vim.keymap.set("n", "<leader>" .. key, function()
+		if not vault then
+			return vim.notify("Set OBSIDIAN_VAULT to the vault folder", vim.log.levels.WARN)
+		end
+		for file in vim.fs.dir(vault) do
+			if file:lower():match("^%d+ %- " .. vim.pesc(name:lower()) .. "%.md$") then
+				return vim.cmd.edit(vim.fn.fnameescape(vault .. "/" .. file))
+			end
+		end
+		vim.notify("No '<nn> - " .. name .. ".md' in " .. vault, vim.log.levels.WARN)
+	end, { desc = "GTD: " .. name })
+end
+
 return M

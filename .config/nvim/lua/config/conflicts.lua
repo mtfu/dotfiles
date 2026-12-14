@@ -118,14 +118,24 @@ local function jump(forward)
 	vim.notify(#all == 0 and "No conflicts left" or "No more conflicts in that direction", vim.log.levels.INFO)
 end
 
-local map = vim.keymap.set
-map("n", "]x", function() jump(true) end, { desc = "Conflict: next" })
-map("n", "[x", function() jump(false) end, { desc = "Conflict: previous" })
-map("n", "<leader>2", function() take_current("local") end, { desc = "Conflict: take LOCAL (B)" })
-map("n", "<leader>3", function() take_current("remote") end, { desc = "Conflict: take REMOTE (C)" })
-map("n", "<leader>4", function() take_current("local+remote") end, { desc = "Conflict: take LOCAL then REMOTE" })
-map("n", "<leader>5", function() take_current("remote+local") end, { desc = "Conflict: take REMOTE then LOCAL" })
-map("n", "<leader>xa", auto_solve, { desc = "Conflicts: auto-solve whitespace-only ones" })
+-- The keys exist only in a buffer that has conflict markers (set by decorate below), so <leader>2-5 stay
+-- free everywhere else. They stay until the buffer is closed, also after the last conflict is solved.
+local function add_keys(buf)
+	if vim.b[buf].conflict_keys then
+		return
+	end
+	vim.b[buf].conflict_keys = true
+	local function map(lhs, rhs, desc)
+		vim.keymap.set("n", lhs, rhs, { buffer = buf, desc = desc })
+	end
+	map("]x", function() jump(true) end, "Conflict: next")
+	map("[x", function() jump(false) end, "Conflict: previous")
+	map("<leader>2", function() take_current("local") end, "Conflict: take LOCAL (B)")
+	map("<leader>3", function() take_current("remote") end, "Conflict: take REMOTE (C)")
+	map("<leader>4", function() take_current("local+remote") end, "Conflict: take LOCAL then REMOTE")
+	map("<leader>5", function() take_current("remote+local") end, "Conflict: take REMOTE then LOCAL")
+	map("<leader>xa", auto_solve, "Conflicts: auto-solve whitespace-only ones")
+end
 
 -- Source labels, as in kdiff3: A = BASE, B = LOCAL, C = REMOTE.
 -- MERGED gets an A/B/C sign on every line inside a conflict; the LOCAL/BASE/REMOTE windows of
@@ -149,7 +159,11 @@ local function decorate(buf)
 		return
 	end
 	vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-	for _, c in ipairs(conflicts(buf)) do
+	local found = conflicts(buf)
+	if #found > 0 then
+		add_keys(buf)
+	end
+	for _, c in ipairs(found) do
 		local sections = {
 			{ "local", c.start + 1, (c.base or c.sep) - 1 },
 			{ "remote", c.sep + 1, c.finish - 1 },

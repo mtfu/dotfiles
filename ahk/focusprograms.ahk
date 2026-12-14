@@ -36,8 +36,8 @@ StoryViewer() {
     if !ServerUp(probe) {
         home := EnvGet("USERPROFILE")
         server := "C:\repos\story-viewer\server.mjs"
-        ; Vault: STORY_VIEWER_VAULT if set (e.g. the home vault), else the work vault.
-        vault := EnvGet("STORY_VIEWER_VAULT") || home "\Obsidian-Work"
+        ; Vault: STORY_VIEWER_VAULT if set, else the personal vault.
+        vault := EnvGet("STORY_VIEWER_VAULT") || home "\obsidian"
         if !FileExist(server) {
             MsgBox "Story viewer not found:`n" server, "focusprograms", 0x10
             return
@@ -66,7 +66,10 @@ StoryViewer() {
 }
 
 LocalAppData := EnvGet("LOCALAPPDATA")
+; Brave is installed for all users on one PC and per user (LocalAppData) on another.
 Brave := A_ProgramFiles "\BraveSoftware\Brave-Browser\Application\brave.exe"
+if !FileExist(Brave)
+    Brave := LocalAppData "\BraveSoftware\Brave-Browser\Application\brave.exe"
 
 !r::FocusOrRun("rider64.exe", LocalAppData "\Programs\Rider\bin\rider64.exe")
 !y::FocusOrRun("brave.exe", Brave)

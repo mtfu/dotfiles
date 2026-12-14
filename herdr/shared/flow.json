@@ -1,0 +1,8 @@
+{
+  "agents": [
+    { "run": "claude" },
+    { "run": "codex", "args": ["--no-daemon"] },
+    { "run": "copilot", "prompt": ["-i"] }
+  ],
+  "worktrees": "C:\\wt"
+}
