@@ -44,8 +44,8 @@ end
 
 local function initiatives()
 	local dirs = {}
-	for name, kind in vim.fs.dir(vault .. "/AI") do
-		if kind == "directory" and vim.uv.fs_stat(vault .. "/AI/" .. name .. "/START-HERE.md") then
+	for name, kind in vim.fs.dir(vault .. "/AI/Projects") do
+		if kind == "directory" and vim.uv.fs_stat(vault .. "/AI/Projects/" .. name .. "/START-HERE.md") then
 			table.insert(dirs, name)
 		end
 	end
@@ -58,7 +58,7 @@ local function matching()
 	local found = {}
 	for _, name in ipairs(initiatives()) do
 		for _, file in ipairs({ "Stories.md", "Tasks.md" }) do
-			local text = read(vault .. "/AI/" .. name .. "/" .. file)
+			local text = read(vault .. "/AI/Projects/" .. name .. "/" .. file)
 			if text and mentions(text:lower(), needle) then
 				table.insert(found, name)
 				break
@@ -69,7 +69,7 @@ local function matching()
 end
 
 local function open(name, file)
-	vim.cmd.edit(vim.fn.fnameescape(vault .. "/AI/" .. name .. "/" .. file))
+	vim.cmd.edit(vim.fn.fnameescape(vault .. "/AI/Projects/" .. name .. "/" .. file))
 	if file == "START-HERE.md" then
 		vim.fn.search([[^## Open questions]], "cw")
 	end
@@ -100,22 +100,5 @@ end, { desc = "notes: this checkout's initiative START-HERE (open questions)" })
 vim.keymap.set("n", "<leader>nt", function()
 	M.open("Tasks.md")
 end, { desc = "notes: this checkout's initiative Tasks" })
-
--- GTD lists, the same keys as in my .obsidian.vimrc. Found by name, since the number differs per vault
--- (Tickler is 05 at work, 07 at home) and so does the case ("Waiting For" / "Waiting for").
-local gtd = { i = "Inbox", a = "Next Actions", w = "Waiting For", s = "Someday Maybe", p = "Projects", t = "Tickler" }
-for key, name in pairs(gtd) do
-	vim.keymap.set("n", "<leader>" .. key, function()
-		if not vault then
-			return vim.notify("Set OBSIDIAN_VAULT to the vault folder", vim.log.levels.WARN)
-		end
-		for file in vim.fs.dir(vault) do
-			if file:lower():match("^%d+ %- " .. vim.pesc(name:lower()) .. "%.md$") then
-				return vim.cmd.edit(vim.fn.fnameescape(vault .. "/" .. file))
-			end
-		end
-		vim.notify("No '<nn> - " .. name .. ".md' in " .. vault, vim.log.levels.WARN)
-	end, { desc = "GTD: " .. name })
-end
 
 return M

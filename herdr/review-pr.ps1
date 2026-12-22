@@ -1,5 +1,5 @@
 # Open a PR for review in its own worktree space. Runs in a popup bound to prefix+alt+p.
-# Asks for an ADO or GitHub PR URL, checks out its source branch under the shared worktree root and writes
+# Asks for an ADO or GitHub PR URL, checks out its source branch under the worktree root in flow.json and writes
 # a worktree-copilot task file, so the agent started there runs the reviews. No reviewing happens here.
 $ErrorActionPreference = 'Stop'
 
@@ -33,7 +33,7 @@ elseif ($url -match '^https://github\.com/([^/]+)/([^/]+)/pull/(\d+)') {
 else { Done "Not an ADO or GitHub PR URL: $url" }
 
 # Repos are cloned to C:\repos\<repo name>; Windows paths are case-insensitive.
-. "$PSScriptRoot\..\shared\worktree-common.ps1"
+. "$PSScriptRoot\worktree-common.ps1"
 $repo = Join-Path 'C:\repos' $repoName
 if (-not (Test-Path (Join-Path $repo '.git'))) { Done "No clone at $repo. Clone it first." }
 

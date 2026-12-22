@@ -1,101 +1,59 @@
--- Send file references and review comments from nvim to an agent in the herdr app.
--- An agent is addressed by its terminal (`t3`), found with `herdr-app ls` (status) and `hc ls` (cwd), and
--- prompted with `hc send`, which always presses Enter: a bare file reference can't be left unsubmitted, so it
--- goes to the clipboard instead. Outside the app (no HC_TERMINAL_ID) the keys only say so.
+-- Send file references from nvim into a herdr pane running an agent.
+-- `herdr pane send-text` writes into the pane's stdin without submitting,
+-- so the reference lands in the agent prompt and stays editable.
 
 local M = {}
-
--- The chosen agent ({ pane_id, cwd, ... }), remembered until a send fails.
-local target = nil
-
-local app = vim.env.HC_TERMINAL_ID ~= nil and vim.env.HC_TERMINAL_ID ~= ""
--- The space of nvim's own terminal, set by agents().
-local own_space = nil
-
--- The agent new panes start: the first installed one in ~/dotfiles/herdr/shared/flow.json (agents, in priority order).
-local agent_cmd, agent_args = (function()
-	local file = vim.fn.expand("~/dotfiles/herdr/shared/flow.json")
-	local ok, flow = pcall(function()
-		return vim.json.decode(table.concat(vim.fn.readfile(file), "\n"))
-	end)
-	for _, agent in ipairs(ok and flow.agents or {}) do
-		if vim.fn.executable(agent.run) == 1 then
-			return agent.run, agent.args
-		end
-	end
-	return "copilot"
-end)()
 
 -- Copilot CLI resolves `@path` as a file mention. A line range is plain text,
 -- so the mention prefix is only used when sending a whole file.
 M.prefix = "@"
 
-local function trim(s)
-	return (s or ""):gsub("%s+$", "")
-end
+-- The chosen agent ({ pane_id, cwd, ... }), remembered until a send fails.
+local target = nil
 
-local function run_json(cmd)
-	local res = vim.system(cmd, { text = true }):wait()
+-- The agent new panes start: the first installed one in ~/dotfiles/herdr/flow.json (agents, in priority order).
+local agent_cmd, agent_args = (function()
+	local file = vim.fn.expand("~/dotfiles/herdr/flow.json")
+	local ok, flow = pcall(function()
+		return vim.json.decode(table.concat(vim.fn.readfile(file), "\n"))
+	end)
+	for _, agent in ipairs(ok and flow.agents or {}) do
+		if vim.fn.executable(agent.run) == 1 then
+			return agent.run, agent.args or {}
+		end
+	end
+	return "copilot", {}
+end)()
+
+local function herdr(args)
+	local res = vim.system(vim.list_extend({ "herdr" }, args), { text = true }):wait()
 	if res.code ~= 0 then
-		return nil, trim(res.stderr ~= "" and res.stderr or res.stdout)
+		return nil, (res.stderr or res.stdout or ""):gsub("%s+$", "")
 	end
-	local ok, decoded = pcall(vim.json.decode, res.stdout or "")
-	if not ok or type(decoded) ~= "table" then
-		return nil, "could not parse `" .. table.concat(cmd, " ") .. "`"
-	end
-	return decoded
+	return res.stdout
 end
 
-local function value(v)
-	return v ~= vim.NIL and v or nil
-end
-
---- Agents: terminals with a status, from `herdr-app ls`; cwd from `hc ls`.
 local function agents()
-	if not app then
-		return nil, "herdr: not inside the herdr app (HC_TERMINAL_ID is not set)"
-	end
-	local world, err = run_json({ "herdr-app", "ls" })
-	if not world then
+	local out, err = herdr({ "agent", "list" })
+	if not out then
 		return nil, err
 	end
-	local cwd = {}
-	for _, t in ipairs((run_json({ "hc", "ls", "--json" }) or {}).terminals or {}) do
-		cwd[t.address] = value(t.cwd)
+	local ok, decoded = pcall(vim.json.decode, out)
+	if not ok or type(decoded) ~= "table" or not decoded.result then
+		return nil, "could not parse `herdr agent list`"
 	end
-	local own = vim.env.HC_TERMINAL_ID
-	own_space = nil
+	local own = vim.env.HERDR_PANE_ID
 	local list = {}
-	for _, space in ipairs(world.spaces or {}) do
-		for _, tab in ipairs(space.tabs or {}) do
-			for _, t in ipairs(tab.terminals or {}) do
-				if t.terminal == own then
-					own_space = space.id
-				elseif value(t.status) then
-					table.insert(list, {
-						pane_id = t.terminal,
-						agent = value(t.app) or value(t.name) or "agent",
-						agent_status = t.status,
-						cwd = cwd[t.terminal],
-						space = space.id,
-					})
-				end
-			end
+	for _, agent in ipairs(decoded.result.agents or {}) do
+		if agent.pane_id and agent.pane_id ~= own then
+			table.insert(list, agent)
 		end
 	end
 	return list
 end
 
-local function terminals()
-	local seen = {}
-	for _, space in ipairs((run_json({ "herdr-app", "ls" }) or {}).spaces or {}) do
-		for _, tab in ipairs(space.tabs or {}) do
-			for _, t in ipairs(tab.terminals or {}) do
-				seen[t.terminal] = true
-			end
-		end
-	end
-	return seen
+local function workspace_of(pane_id)
+	return pane_id and pane_id:match("^([^:]+):")
 end
 
 local function label(agent)
@@ -107,45 +65,64 @@ local function label(agent)
 	}, "  ")
 end
 
---- Split a pane right of nvim with the agent in it, and wait until it is idle. Async: the shell and the agent
---- take seconds to come up, and blocking would freeze the editor.
-local function spawn(callback)
-	local before = terminals()
-	local args = vim.json.encode({ direction = "right", argv = vim.list_extend({ agent_cmd }, agent_args or {}) })
-	local created, err = run_json({ "herdr-app", "do", "pane.split", args })
-	local terminal = created and value(created.terminal)
-	if created and not terminal then
-		-- The reply's shape isn't documented: find the terminal that wasn't there before.
-		for t in pairs(terminals()) do
-			if not before[t] then
-				terminal = t
+local function herdr_async(args, callback)
+	vim.system(vim.list_extend({ "herdr" }, args), { text = true }, function(res)
+		vim.schedule(function()
+			if res.code ~= 0 then
+				return callback(nil, (res.stderr or res.stdout or ""):gsub("%s+$", ""))
 			end
-		end
-	end
-	if not terminal then
-		return vim.notify("herdr: split failed: " .. (err or "no terminal in the reply"), vim.log.levels.ERROR)
-	end
-	vim.notify("herdr: starting " .. agent_cmd .. " in " .. terminal .. "...")
-	local function poll(attempt)
-		-- pane.split takes no folder: the pane starts in the space's folder, not nvim's cwd, so take its
-		-- real cwd from `hc ls` (through agents()) for relative paths.
-		for _, agent in ipairs(agents() or {}) do
-			if agent.pane_id == terminal and agent.agent_status == "idle" then
-				target = { pane_id = terminal, cwd = agent.cwd or vim.fn.getcwd(), agent = agent_cmd }
-				return callback(target)
-			end
-		end
-		if attempt >= 60 then
-			return vim.notify("herdr: " .. agent_cmd .. " never became idle in " .. terminal, vim.log.levels.ERROR)
-		end
-		vim.defer_fn(function()
-			poll(attempt + 1)
-		end, 2000)
-	end
-	poll(1)
+			callback(res.stdout)
+		end)
+	end)
 end
 
---- One keypress: <Enter> starts an agent beside nvim, 1-9 picks an agent, anything else cancels.
+--- Split a pane right of nvim and start the agent in it. Async: the shell and
+--- the agent take seconds to come up, and blocking would freeze the editor.
+local function spawn(callback)
+	local split = { "pane", "split", "--direction", "right", "--no-focus", "--cwd", vim.fn.getcwd() }
+	vim.list_extend(split, vim.env.HERDR_PANE_ID and { vim.env.HERDR_PANE_ID } or { "--current" })
+	local out, err = herdr(split)
+	local ok, decoded = pcall(vim.json.decode, out or "")
+	local pane_id = ok and type(decoded) == "table" and vim.tbl_get(decoded, "result", "pane", "pane_id")
+	if not pane_id then
+		return vim.notify("herdr: split failed: " .. (err or "unexpected output"), vim.log.levels.ERROR)
+	end
+
+	-- Agent names must be unique among live agents; `agent get` succeeds when one is taken.
+	local name = agent_cmd .. "-nvim"
+	for i = 2, 99 do
+		if not herdr({ "agent", "get", name }) then
+			break
+		end
+		name = agent_cmd .. "-nvim-" .. i
+	end
+
+	vim.notify("herdr: starting " .. agent_cmd .. " in " .. pane_id .. "...")
+	-- The new shell may not be at its prompt yet; `agent start` refuses a busy pane.
+	local function start(attempt)
+		local start_args = { "agent", "start", name, "--kind", agent_cmd, "--pane", pane_id, "--" }
+		herdr_async(vim.list_extend(start_args, agent_args), function(started, start_err)
+			if not started then
+				if attempt < 10 then
+					return vim.defer_fn(function()
+						start(attempt + 1)
+					end, 2000)
+				end
+				return vim.notify("herdr: agent start failed: " .. start_err, vim.log.levels.ERROR)
+			end
+			herdr_async({ "agent", "wait", pane_id, "--until", "idle", "--timeout", "120000" }, function(_, wait_err)
+				if wait_err then
+					return vim.notify("herdr: " .. agent_cmd .. " never became idle: " .. wait_err, vim.log.levels.ERROR)
+				end
+				target = { pane_id = pane_id, cwd = vim.fn.getcwd(), agent = agent_cmd, fresh = true }
+				callback(target)
+			end)
+		end)
+	end
+	start(1)
+end
+
+--- One keypress: <Enter> starts the agent here, 1-9 picks an agent, anything else cancels.
 local function choose(list, callback)
 	local lines = { { "herdr target  <Enter> new " .. agent_cmd .. " pane here, number picks, other key cancels", "Title" } }
 	for i, agent in ipairs(list) do
@@ -171,7 +148,8 @@ local function choose(list, callback)
 	end
 end
 
---- Resolve a target agent. An agent in nvim's own space always wins; otherwise reuse the remembered pick, or ask.
+--- Resolve a target agent. An agent in nvim's own workspace always wins;
+--- otherwise reuse the remembered pick, or ask.
 local function resolve(callback)
 	local list, err = agents()
 	if not list then
@@ -181,13 +159,15 @@ local function resolve(callback)
 	local function live(pool)
 		for _, agent in ipairs(pool) do
 			if target and agent.pane_id == target.pane_id then
+				agent.fresh = target.fresh
 				return agent
 			end
 		end
 	end
 
+	local own_ws = workspace_of(vim.env.HERDR_PANE_ID)
 	local same = vim.tbl_filter(function(a)
-		return own_space ~= nil and a.space == own_space
+		return own_ws ~= nil and workspace_of(a.pane_id) == own_ws
 	end, list)
 
 	if #same > 0 then
@@ -207,16 +187,26 @@ local function resolve(callback)
 	choose(list, callback)
 end
 
---- `hc send` pastes, presses Enter, and holds off while I have an unfinished draft there.
+--- `agent prompt`, plus re-pressing Enter for a just-started agent: herdr can
+--- report idle before its input box handles Enter, leaving the prompt unsent.
 local function submit(agent, text)
-	-- Bounded, so a draft left there can't freeze nvim.
-	local res = vim.system({ "hc", "send", agent.pane_id, text }, { text = true }):wait(10000)
-	if res.code == 124 then
-		return "`hc send` timed out after 10s: is there an unfinished draft in the agent's input?"
+	local _, err = herdr({ "agent", "prompt", agent.pane_id, text })
+	if err or not agent.fresh then
+		return err
 	end
-	if res.code ~= 0 then
-		return trim(res.stderr ~= "" and res.stderr or res.stdout)
+	local function check(attempt)
+		herdr_async({ "agent", "wait", agent.pane_id, "--until", "working", "--timeout", "10000" }, function(working)
+			if working then
+				agent.fresh = nil
+			elseif attempt <= 3 then
+				herdr({ "agent", "send-keys", agent.pane_id, "enter" })
+				check(attempt + 1)
+			else
+				vim.notify("herdr: prompt typed but not submitted in " .. agent.pane_id, vim.log.levels.WARN)
+			end
+		end)
 	end
+	check(1)
 end
 
 --- `path` relative to the target agent's cwd when it lives under it.
@@ -246,8 +236,10 @@ local function reference(agent, first, last)
 	return (first and last) and location(path, first, last) or M.prefix .. path
 end
 
---- Send the current file (and optional line range) to the target agent. With a question, both are submitted
---- as a prompt; without, the reference goes to the clipboard to paste there. Always copies what was sent.
+--- Send the current file (and optional line range) to the target pane.
+--- With a question, both are submitted as a prompt; without, the reference is
+--- left unsubmitted in the agent's input to keep typing there.
+--- Always copies what was sent to the clipboard as a manual-paste fallback.
 function M.send(first, last, question)
 	resolve(function(agent)
 		local pane_id = agent.pane_id
@@ -255,13 +247,16 @@ function M.send(first, last, question)
 		if not ref then
 			return vim.notify("herdr: buffer has no file", vim.log.levels.WARN)
 		end
-		if not question or question == "" then
-			pcall(vim.fn.setreg, "+", ref .. " ")
-			return vim.notify("herdr: " .. ref .. " is on the clipboard, paste it in " .. pane_id)
+
+		local err
+		if question and question ~= "" then
+			ref = ref .. " " .. question
+			pcall(vim.fn.setreg, "+", ref)
+			err = submit(agent, ref)
+		else
+			pcall(vim.fn.setreg, "+", ref)
+			err = select(2, herdr({ "pane", "send-text", pane_id, ref .. " " }))
 		end
-		ref = ref .. " " .. question
-		pcall(vim.fn.setreg, "+", ref)
-		local err = submit(agent, ref)
 		if err then
 			target = nil
 			return vim.notify("herdr: " .. err, vim.log.levels.ERROR)
@@ -270,13 +265,14 @@ function M.send(first, last, question)
 	end)
 end
 
---- Forget the remembered agent so the next send asks again.
+--- Forget the remembered pane so the next send re-prompts.
 function M.pick()
 	target = nil
 	resolve(function(agent)
 		vim.notify("herdr target: " .. agent.pane_id)
 	end)
 end
+
 -- Review comments: annotate lines while reading, then send them all as one prompt.
 -- Each comment is an extmark, so it follows its lines as the buffer is edited.
 -- Comments live only in this nvim session; sending clears them.
@@ -382,7 +378,8 @@ function M.send_review()
 		local msg = table.concat(lines, "\n")
 		pcall(vim.fn.setreg, "+", msg)
 
-		-- `hc send` pastes the text as one block and then presses Enter, so the newlines do not submit early.
+		-- `agent prompt` pastes the text as one block and then presses Enter, so the
+		-- newlines do not submit early. It refuses while the agent awaits an approval.
 		local err = submit(agent, msg)
 		if err then
 			target = nil

@@ -3,11 +3,11 @@
 # made by hand and left alone. -Tab picks where to land; creates whatever is missing.
 # config.toml focuses the cached ids straight from cmd (fast) and only runs this script when that fails.
 param([ValidateSet('shell', 'tasks')][string]$Tab = 'tasks')
-. "$PSScriptRoot\..\shared\worktree-common.ps1"
+. "$PSScriptRoot\worktree-common.ps1"
 $cache = Join-Path $env:LOCALAPPDATA 'herdr-main-id'
 $vault = if ($env:OBSIDIAN_VAULT) { $env:OBSIDIAN_VAULT } else { Join-Path $HOME 'Obsidian-Work' }
-# agent on the tasks tab starts in the vault, or on the Desktop when there is none.
-$copilotDir = if (Test-Path -LiteralPath $vault -PathType Container) { $vault } else { [Environment]::GetFolderPath('Desktop') }
+# The agent on the tasks tab starts in the vault, or on the Desktop when there is none.
+$agentDir = if (Test-Path -LiteralPath $vault -PathType Container) { $vault } else { [Environment]::GetFolderPath('Desktop') }
 
 function Get-Tabs { (herdr tab list --workspace $id | ConvertFrom-Json).result.tabs }
 function Get-Tab($label) { Get-Tabs | Where-Object label -eq $label | Select-Object -First 1 }
@@ -43,10 +43,10 @@ if (-not $shellTab) {
 
 $tasksTab = Get-Tab tasks
 if (-not $tasksTab) {
-    $copilot = (herdr tab create --workspace $id --cwd $copilotDir --label tasks --no-focus | ConvertFrom-Json).result.root_pane.pane_id
-    herdr pane send-text $copilot ((Get-AgentArgv) -join ' ') | Out-Null
-    herdr pane send-keys $copilot Enter | Out-Null
-    $nvim = (herdr pane split $copilot --direction right --cwd $vault | ConvertFrom-Json).result.pane.pane_id
+    $agent = (herdr tab create --workspace $id --cwd $agentDir --label tasks --no-focus | ConvertFrom-Json).result.root_pane.pane_id
+    herdr pane send-text $agent ((Get-AgentArgv) -join ' ') | Out-Null
+    herdr pane send-keys $agent Enter | Out-Null
+    $nvim = (herdr pane split $agent --direction right --cwd $vault | ConvertFrom-Json).result.pane.pane_id
     herdr pane send-text $nvim 'nvim "01 - Next Actions.md"' | Out-Null
     herdr pane send-keys $nvim Enter | Out-Null
     $tasksTab = Get-Tab tasks

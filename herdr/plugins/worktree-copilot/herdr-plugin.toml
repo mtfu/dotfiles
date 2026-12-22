@@ -1,8 +1,8 @@
 id = "mtfu.worktree-copilot"
-name = "Worktree the selected agent"
+name = "Worktree Agent"
 version = "0.1.0"
 min_herdr_version = "0.9.3"
-description = "Start the selected agent CLI in the root pane of every new or newly opened worktree workspace, and hand it a waiting task file"
+description = "Start the agent CLI from flow.json in the root pane of every new or newly opened worktree workspace, and hand it a waiting task file"
 platforms = ["windows"]
 
 [[events]]

@@ -1,7 +1,7 @@
 # US International - herdr
 
 US layout where AltGr only types æ ø å (AltGr+z/l/w, add Shift for Æ Ø Å).
-Every other ctrl+alt combination is free for app shortcuts, e.g. herdr-app.
+Every other ctrl+alt combination is free for app shortcuts, e.g. herdr.
 
 ## Install on a new PC
 

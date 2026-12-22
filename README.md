@@ -122,18 +122,22 @@ repo doesn't publish it. One word or phrase per line, matched case-insensitively
 
 See [.config/nvim/NVIM_SETUP.md](.config/nvim/NVIM_SETUP.md) for full keymaps, LSP reference, and plugin commands.
 
-## Herdr app
+## Herdr
 
-I use the herdr app (GUI on herdr-core); the herdr TUI setup is available in [herdr/tui](herdr/tui).
-Keys, scripts and what each flow does are in [herdr/gui/README.md](herdr/gui/README.md).
+Keys and scripts: [herdr/KEYBINDINGS.md](herdr/KEYBINDINGS.md). Which agent new spaces start (the first
+installed one) and where worktrees go (`C:\wt\<repo>\<branch>`): [herdr/flow.json](herdr/flow.json).
 
-Set these user environment variables on each machine:
+### Main space
 
-| Variable | What | Example |
-|---|---|---|
-| `OBSIDIAN_VAULT` | The GTD vault: Main's `tasks` tab opens nvim on its `01 - Next Actions.md` | `$HOME\obsidian` at home, `$HOME\Obsidian-Work` at work |
+`ctrl+alt+/` focuses the `Main` space and its `tasks` tab, and creates them with
+[herdr/main.ps1](herdr/main.ps1) when they're missing. A newly created Main is moved to the top of the
+sidebar through the socket API's `workspace.move`. The tab has the agent on the left and nvim on
+`01 - Next Actions.md` on the right.
 
-Which agent new spaces start (the first installed one) and where worktrees go: [herdr/shared/flow.json](herdr/shared/flow.json).
+Set the vault folder in the `OBSIDIAN_VAULT` user environment variable on each machine, for example
+`[Environment]::SetEnvironmentVariable('OBSIDIAN_VAULT', "$HOME\Obsidian-Work", 'User')`. The agent starts in
+that folder, or on the Windows Desktop if it doesn't exist. The nvim initiative keys use the same variable.
+An existing `tasks` tab keeps its folder; close the tab and press `ctrl+alt+/` to create it again.
 
 ### Branch names
 
@@ -142,6 +146,20 @@ Branches are named `mtfu/<type>/<work-item>-<short-desc>`, e.g. `mtfu/feat/9999-
 `refactor`, `docs`, `test` or `ci`. The `mtfu/` prefix makes my branches easy to find
 (`git branch -r --list 'origin/mtfu/*'`) and shows as a folder in Azure DevOps.
 
-New worktrees: the app's space menu or + menu (**New worktree**), which puts them in `C:\wt\<repo>\<branch>`
-(`worktrees.directory` in the app's `settings.json`). Type the `mtfu/` prefix yourself, and pull `main` first:
-a new branch starts from what the folder has checked out.
+`prefix+alt+n` ([herdr/new-worktree.ps1](herdr/new-worktree.ps1)) adds `mtfu/` to a new branch name that
+doesn't start with it, so typing `feat/9999-last-login` is enough. A name that already exists locally or on
+origin is used as typed, so it still checks that branch out. The type is not checked.
+
+### Removing a worktree
+
+`prefix+alt+d` runs [herdr/remove-worktree.ps1](herdr/remove-worktree.ps1) in a popup instead of herdr's
+native `remove_worktree`. It works around two problems with the native one:
+
+- **Herdr never deletes the branch.** The script deletes it when it is in `origin/HEAD`, and otherwise lists
+  the commits not on any remote and asks first. PRs are squash-merged, so it asks before `git branch -D` too.
+- **Removal fails on Windows while an agent runs in the worktree.** Herdr runs git before the agent's process
+  tree has exited. Windows won't delete a folder that a running process is using as its working directory,
+  so git fails with `Permission denied` after it has already emptied the folder and dropped its worktree
+  record. Herdr then restarts the space's shells inside that folder, which keeps it locked. The script closes
+  the space and deletes the empty folder. Same bug as herdr [#3314](https://github.com/herdrdev/herdr/issues/3314),
+  which was marked fixed in 0.9.1 but still happens on Windows in 0.9.5.

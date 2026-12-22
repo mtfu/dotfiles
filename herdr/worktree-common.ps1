@@ -1,4 +1,4 @@
-# Common settings, Git paths and story-table helpers for both clients.
+# Settings, Git paths, story-table and herdr helpers for the popup scripts and plugins. Dot-source it.
 function Confirm([string]$Question) {
     (Read-Host "$Question [y/N]") -match '^(y|yes|j|ja)$'
 }
@@ -8,7 +8,7 @@ function Normalize([string]$Path) { $Path.Replace('\\?\', '').Replace('/', '\').
 # My settings for these scripts and nvim's herdr.lua: flow.json next to this file.
 #   agents: in priority order; the first whose `run` is on PATH is the agent new spaces start. `prompt` goes
 #           before the first message (copilot -i <task>); without it the message is a plain argument.
-#   worktrees: where worktrees go, <worktrees>\<repo>\<branch>; keep it equal to the app's worktrees.directory.
+#   worktrees: where worktrees go, <worktrees>\<repo>\<branch>.
 function Get-FlowSettings { Get-Content (Join-Path $PSScriptRoot 'flow.json') -Raw | ConvertFrom-Json }
 
 function Get-AgentEntry {
@@ -23,8 +23,7 @@ function Get-AgentArgv([string]$Prompt) {
     @($agent.run) + @($agent.args | Where-Object { $_ }) + $(if ($Prompt) { @($agent.prompt | Where-Object { $_ }) + $Prompt })
 }
 
-# Where a repo's worktree of a branch goes: <worktrees>\<repo>\<branch> (flow.json), named as the app's worktree mod
-# names its own (slug in mods\worktree\main.js).
+# Where a repo's worktree of a branch goes: <worktrees>\<repo>\<branch slug> (flow.json).
 function Get-WorktreePath([string]$Repo, [string]$Branch) {
     Join-Path (Get-FlowSettings).worktrees (Join-Path (Split-Path $Repo -Leaf) (($Branch -replace '[^\p{L}\p{M}\p{N}._-]+', '-').Trim('-')))
 }
@@ -52,8 +51,8 @@ function Split-TableRow([string]$Line) {
 # folder, this checkout): the story viewer then shows the story as Done. The column is found by its header, so
 # a Lane column after it is fine. Keeps the file's line endings.
 function Clear-StoryBranch([string]$branch, [string]$checkout) {
-    # The AI notes are in Obsidian-Work on every PC (OBSIDIAN_VAULT is the GTD vault, at home another one).
-    $ai = Join-Path $HOME 'Obsidian-Work\AI'
+    # The AI notes are in the vault; OBSIDIAN_VAULT is set per machine.
+    $ai = Join-Path $env:OBSIDIAN_VAULT 'AI'
     if (-not (Test-Path $ai)) { return }
     $norm = { param($p) $p.Trim().TrimEnd('\', '/').Replace('/', '\') }
     $target = & $norm $checkout
@@ -106,5 +105,88 @@ function Remove-HerdrBranch([string]$Repo, [string]$Branch, [string]$Checkout) {
     Write-Host "Branch '$Branch' deleted."
     if ($merged -or (Confirm "Was '$Branch' merged, e.g. by squash, and its story completed?")) {
         try { Clear-StoryBranch $Branch $Checkout } catch { Write-Host "Stories.md not updated: $_" }
+    }
+}
+
+# herdr helpers for the popup scripts.
+function Done([string]$Message) {
+    if ($Message) { Write-Host $Message }
+    Read-Host 'Press Enter to close' | Out-Null
+    exit
+}
+
+function Get-WorktreeSpaces {
+    $spaces = @{}
+    $list = herdr workspace list | ConvertFrom-Json
+    if ($LASTEXITCODE -or $list.error) { throw 'Cannot list herdr workspaces.' }
+    foreach ($s in $list.result.workspaces) {
+        if ($s.worktree.is_linked_worktree -and $s.label -ne 'Main') {
+            $spaces[(Normalize $s.worktree.checkout_path)] = [pscustomobject]@{ Id = $s.workspace_id; Number = $s.number }
+        }
+    }
+    $spaces
+}
+
+function Get-SourceCheckout([string]$Id) {
+    $s = Get-HerdrWorkspace $Id
+    if ($s.worktree.is_linked_worktree) { $s.worktree.checkout_path }
+}
+
+function Close-WorktreeSpace([string]$Id) {
+    herdr workspace close $Id | Out-Null
+    if ($LASTEXITCODE) { throw 'Cannot close herdr workspace.' }
+}
+
+function Open-HerdrFolder([string]$dir, [bool]$Linked) {
+    if ($Linked) {
+        $open = (Get-WorktreeSpaces)[(Normalize $dir)]
+        if ($open) { herdr workspace focus $open.Id | Out-Null; return }
+        $common = git -C $dir rev-parse --path-format=absolute --git-common-dir
+        $result = herdr worktree open --cwd (Split-Path $common) --path $dir --focus | ConvertFrom-Json
+        if ($LASTEXITCODE -or $result.error) { throw "Cannot open worktree $dir" }
+    } else {
+        herdr workspace create --cwd $dir --focus | Out-Null
+        if ($LASTEXITCODE) { throw "Cannot open folder $dir" }
+    }
+}
+
+function Get-HerdrWorkspace([string]$id) {
+    (herdr workspace list | ConvertFrom-Json).result.workspaces | Where-Object workspace_id -eq $id
+}
+
+# Removes a linked worktree: through herdr when it is open as a space, otherwise with git.
+# Returns an error message, or nothing on success.
+function Remove-Checkout([string]$SpaceId, [string]$Checkout, [string]$Repo, [switch]$Force) {
+    if ($SpaceId) {
+        $removeArgs = @('worktree', 'remove', '--workspace', $SpaceId)
+        if ($Force) { $removeArgs += '--force' }
+        $response = herdr @removeArgs 2>&1 | Out-String | ConvertFrom-Json
+        $message = $response.error.message
+    }
+    else {
+        $gitArgs = @('-C', $Repo, 'worktree', 'remove')
+        if ($Force) { $gitArgs += '--force' }
+        $message = git @gitArgs $Checkout 2>&1 | Out-String
+        if ($LASTEXITCODE -eq 0) { $message = $null }
+    }
+    if (-not $message) { return }
+
+    $stillRegistered = (git -C $Repo worktree list --porcelain) -contains "worktree $($Checkout -replace '\\', '/')"
+    if ($stillRegistered -or $message -notmatch 'Permission denied|not a working tree|Invalid argument|Directory not empty') {
+        return "Remove failed: $($message.Trim())"
+    }
+
+    # Git already removed the worktree but couldn't delete the folder while a process still had it as
+    # its working directory. Herdr then restarts the space's shells inside that folder, which keeps it
+    # locked, so close the space first, then wait for the folder to be released and delete it if empty.
+    Write-Host 'Git removed the worktree, but the folder is still locked. Closing the space and retrying...'
+    if ($SpaceId -and (Get-HerdrWorkspace $SpaceId)) { herdr workspace close $SpaceId | Out-Null }
+    $deadline = (Get-Date).AddSeconds(15)
+    while (Test-Path $Checkout) {
+        if (Get-ChildItem -Force $Checkout) { return "Folder is not empty, left as is: $Checkout" }
+        try { Remove-Item $Checkout } catch {
+            if ((Get-Date) -gt $deadline) { Write-Host "Folder still locked; the next new or remove deletes it: $Checkout"; break }
+            Start-Sleep -Milliseconds 500
+        }
     }
 }

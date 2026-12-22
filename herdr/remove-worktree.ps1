@@ -1,22 +1,24 @@
-# The GUI passes the original space explicitly. TUI popups inherit the active pane ID.
-param([ValidateSet('gui','tui')][string]$Client = 'gui', [string]$SourceSpace)
-if ($Client -eq 'tui') { . "$PSScriptRoot\..\tui\tui.ps1" }
-else { . "$PSScriptRoot\..\gui\app.ps1" }
+# Remove the focused space's worktree, then its branch. Runs in a popup bound to prefix+alt+d.
+# Replaces herdr's native remove_worktree, which never deletes the branch and on Windows leaves an
+# empty folder when the pane's processes still hold it (herdr runs git before they have exited).
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\worktree-common.ps1"
+Remove-EmptyWorktreeFolders
 
-if ($Client -eq 'tui') { $SourceSpace = ($env:HERDR_ACTIVE_PANE_ID -split ':')[0] }
+$SourceSpace = ($env:HERDR_ACTIVE_PANE_ID -split ':')[0]
 if (-not $SourceSpace) { Done 'No source space.' }
 $checkout = Get-SourceCheckout $SourceSpace
-if (-not $checkout) { Done 'No local worktree in this space.' }
+if (-not $checkout) { Done 'No linked worktree in this space. Use prefix+alt+x to close the space instead.' }
 if (-not (Test-Path (Join-Path $checkout '.git'))) {
     # The checkout was deleted outside herdr: no git to ask, so only unregister it and close the space.
-    # The TUI knows the repo; the GUI space only has the folder.
-    if ($Client -ne 'tui') { Done "The checkout is gone: $checkout. Close the space, and run 'git worktree prune' in its repo." }
     $repo = (Get-HerdrWorkspace $SourceSpace).worktree.repo_root
     Write-Host "Checkout: $checkout ($(if (Test-Path -LiteralPath $checkout) { 'no .git file' } else { 'folder is gone' }))"
     if (-not (Confirm 'Unregister this worktree and close its space? Its branch is kept.')) { Done 'Cancelled.' }
-    $failure = Remove-Checkout -SpaceId $SourceSpace -Checkout $checkout -Repo $repo
-    if ($failure) { Done $failure }
-    Done 'Worktree removed.'
+    # herdr worktree remove goes through git, which refuses a checkout without .git; prune drops it instead.
+    Close-WorktreeSpace $SourceSpace
+    git -C $repo worktree prune
+    if ($LASTEXITCODE) { Done 'git worktree prune failed.' }
+    Done 'Worktree unregistered.'
 }
 $gitDir = git -C $checkout rev-parse --path-format=absolute --git-dir
 $common = git -C $checkout rev-parse --path-format=absolute --git-common-dir

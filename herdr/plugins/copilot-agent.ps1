@@ -1,6 +1,6 @@
 # Shared by the workspace-layout and worktree-copilot plugins (dot-sourced).
 
-. "$HOME\dotfiles\herdr\shared\worktree-common.ps1"
+. "$PSScriptRoot\..\worktree-common.ps1"
 
 # Plugin hooks have no visible output, so they log here.
 function Write-PluginLog([string]$Message) {
@@ -10,7 +10,7 @@ function Write-PluginLog([string]$Message) {
 
 # Start the first installed agent from flow.json.
 # Returns the agent name; throws if it never starts.
-function Start-TuiAgent([string]$Herdr, [string]$Pane, [string]$Source, [string]$Task) {
+function Start-Agent([string]$Herdr, [string]$Pane, [string]$Source, [string]$Task) {
     # Agent names must match [a-z][a-z0-9_-]{0,31} and be unique among live agents.
     $slug = ($Source.ToLower() -replace '[^a-z0-9_-]+', '-').Trim('-')
     if (-not $slug) { $slug = 'space' }
@@ -36,8 +36,8 @@ function Start-TuiAgent([string]$Herdr, [string]$Pane, [string]$Source, [string]
     throw "agent start failed for $Pane`: $output"
 }
 
-# The name exists only so the plugins can address the agent; clear it so the sidebar shows "copilot" like any other.
-function Clear-TuiAgentName([string]$Herdr, [string]$Pane) {
+# The name exists only so the plugins can address the agent; clear it so the sidebar shows the agent like any other.
+function Clear-AgentName([string]$Herdr, [string]$Pane) {
     $output = & $Herdr agent rename $Pane --clear 2>&1
     if ($LASTEXITCODE -ne 0) { Write-PluginLog "agent rename --clear for $Pane failed: $output" }
 }

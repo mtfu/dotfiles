@@ -21,14 +21,8 @@ Link "$env:USERPROFILE\.vimrc.minimal" "$dotfiles\.vimrc.minimal"
 Link "$env:LOCALAPPDATA\nvim" "$dotfiles\.config\nvim"
 Link "$env:USERPROFILE\.ideavimrc" "$dotfiles\.ideavimrc"
 Link "$env:USERPROFILE\.config\starship.toml" "$dotfiles\.starship\starship.toml"
-Link "$env:APPDATA\herdr\config.toml" "$dotfiles\herdr\tui\config.toml"
-Link "$env:APPDATA\herdr\agent-detection\copilot.toml" "$dotfiles\herdr\tui\agent-detection\copilot.toml"
-Link "$env:USERPROFILE\.config\herdr-app\keys.json" "$dotfiles\herdr\gui\keys.json"
-Link "$env:USERPROFILE\.config\herdr-app\themes\gruvbox.json" "$dotfiles\herdr\gui\themes\gruvbox.json"
-Link "$env:USERPROFILE\.config\herdr-app\layouts\mtfu.json" "$dotfiles\herdr\gui\layouts\mtfu.json"
-# The app ignores symlinked mod folders, so link the files.
-Link "$env:USERPROFILE\.config\herdr-app\mods\pane-nav\main.js" "$dotfiles\herdr\gui\mods\pane-nav\main.js"
-Link "$env:USERPROFILE\.config\herdr-app\mods\pane-nav\mod.json" "$dotfiles\herdr\gui\mods\pane-nav\mod.json"
+Link "$env:APPDATA\herdr\config.toml" "$dotfiles\herdr\config.toml"
+Link "$env:APPDATA\herdr\agent-detection\copilot.toml" "$dotfiles\herdr\agent-detection\copilot.toml"
 
 ## AI instructions and skills for Copilot CLI and Claude Code
 & "$dotfiles\ai\setup.ps1" -path $path

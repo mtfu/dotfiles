@@ -1,6 +1,6 @@
 # Create a worktree space from the repo of the focused pane's folder. Runs in a popup bound to
 # prefix+alt+n. Replaces herdr's native new_worktree, which uses the focused space's repo, so from
-# Main's shell tab after `z <repo>` it would not use that repo. worktree-copilot starts the selected agent in it.
+# Main's shell tab after `z <repo>` it would not use that repo. worktree-copilot starts the agent in it.
 $ErrorActionPreference = 'Stop'
 
 function Done([string]$message) {
@@ -9,7 +9,7 @@ function Done([string]$message) {
     exit
 }
 
-. "$PSScriptRoot\..\shared\worktree-common.ps1"
+. "$PSScriptRoot\worktree-common.ps1"
 Remove-EmptyWorktreeFolders
 
 $cwd = $env:HERDR_ACTIVE_PANE_CWD
@@ -43,7 +43,6 @@ if ($remoteOnly) {
     if (-not $base) { $base = $default }
 }
 
-# Match the GUI checkout path.
 $short = (($branch -replace '^mtfu/', '' -replace '^[a-z]+/', '').ToLower() -replace '[^a-z0-9_-]+', '-').Trim('-')
 $path = Get-WorktreePath $repo $branch
 if (Test-Path $path) { Done "Folder already exists: $path" }

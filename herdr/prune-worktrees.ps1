@@ -1,7 +1,12 @@
-# Select worktrees across repos in a standalone GUI or TUI popup.
-param([ValidateSet('gui','tui')][string]$Client = 'gui')
-if ($Client -eq 'tui') { . "$PSScriptRoot\..\tui\tui.ps1" }
-else { . "$PSScriptRoot\..\gui\app.ps1" }
+# Close finished worktrees across all repos (C:\repos, dotfiles). Runs in a popup bound to prefix+alt+c, or
+# directly: pwsh -File prune-worktrees.ps1. Fetches each repo, shows every linked worktree in fzf with its
+# state, closeable ones first; Tab picks, Enter removes the picked worktrees and their branches and clears
+# their Branch cell in the vault's Stories.md.
+#
+# Closeable: no uncommitted changes, and the branch is merged into origin's default branch, or its folder is
+# missing. Orphan folders are worktree folders git no longer knows about.
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\worktree-common.ps1"
 
 Remove-EmptyWorktreeFolders
 

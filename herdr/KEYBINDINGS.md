@@ -1,7 +1,5 @@
 # Herdr keybindings
 
-Alt+Shift+O, Alt+Shift+D and Alt+Shift+C also open the shared folder, remove and prune dialogs.
-
 Quick reference for my [herdr](https://herdr.dev/docs/) setup.
 
 Prefix is `ctrl+b` — press and release, then the action key. `prefix+?` lists the live
@@ -42,17 +40,17 @@ bindings straight from the running server, which always beats this file.
 |---|---|
 | ● `prefix+shift+1..9` | Switch to space N |
 | ● `ctrl+alt+j` / `ctrl+alt+k` | Next / previous space |
-| ● `ctrl+alt+/` | Go to the "Main" space, always on its `tasks` tab: the configured agent (`$OBSIDIAN_VAULT`, else Desktop) + nvim on Obsidian `01 - Next Actions.md`; creates what is missing (`main.ps1`) |
+| ● `ctrl+alt+/` | Go to the "Main" space, always on its `tasks` tab: the agent from `flow.json` (`$OBSIDIAN_VAULT`, else Desktop) + nvim on Obsidian `01 - Next Actions.md`; creates what is missing (`main.ps1`) |
 | ● `` alt+` `` | Go to Main's `shell` tab (tab 1): a plain shell in `~`, for jumping around with `z` (`main.ps1 -Tab shell`) |
 | `prefix+w` | Space picker |
 | ● `prefix+alt+x` / `prefix+shift+d` | Close the space, keep the files (`close_workspace`) |
 | ● `prefix+alt+d` | Remove the space's worktree, then its branch (popup, `remove-worktree.ps1`; asks before discarding changes or force-deleting an unmerged branch) |
 | ● `prefix+alt+n` | New worktree space from the repo of the folder you are in, also after `z <repo>` in Main's shell (popup asks branch and adds `mtfu/` if missing, base defaults to origin's default branch; `new-worktree.ps1`, replaces native `new_worktree`) |
-| ● `prefix+alt+p` | Review a PR: paste an ADO or GitHub PR URL; checks out its branch as `C:\wt\<repo>\<branch slug>` and starts the configured agent there with a task to run the code and security reviews (popup, `review-pr.ps1`; focuses the space if it already exists) |
+| ● `prefix+alt+p` | Review a PR: paste an ADO or GitHub PR URL; checks out its branch as `C:\wt\<repo>\<branch slug>` and starts the agent from `flow.json` there with a task to run the code and security reviews (popup, `review-pr.ps1`; focuses the space if it already exists) |
 | ● `prefix+shift+o` | Reopen a closed space: fzf over zoxide folders; worktrees reopen as worktree spaces, an open one is focused (popup, `open-space.ps1`) |
 | ● `prefix+alt+o` | Reopen a closed (not deleted) worktree of the focused space's repo (native `open_worktree`) |
 | ● `prefix+alt+l` | List the linked worktrees of all repos (`C:\repos`, dotfiles), open or not; type a pick number to focus its space or open it as one (popup, `list-worktrees.ps1`) |
-| ● `prefix+alt+c` | Close finished worktrees across all repos: fzf multi-pick (Tab); closeable ones (clean and merged, or missing) start picked, plus orphan `C:\repos\wt-*` folders; removes each worktree, its branch and its Stories.md Branch cell (popup, `prune-worktrees.ps1`) |
+| ● `prefix+alt+c` | Close finished worktrees across all repos: fzf multi-pick (Tab); closeable ones (clean and merged, or missing) start picked, plus orphan folders under `C:\wt\<repo>\` and `C:\repos\wt-*`; removes each worktree, its branch and its Stories.md Branch cell (popup, `prune-worktrees.ps1`) |
 | `prefix+shift+n` | New space |
 
 ## Agents
@@ -105,20 +103,20 @@ picker if you don't.
 
 ## Main flow (tasks while coding)
 
-Main is the home base. Tab 1 (`shell`) is a plain shell in `~` (no the configured agent; workspace-layout leaves Main alone): quick one-offs, `z` into a
+Main is the home base. Tab 1 (`shell`) is a plain shell in `~` (no agent; workspace-layout leaves Main alone): quick one-offs, `z` into a
 repo, `prefix+alt+n` from there for a worktree space. Tab 2 (`tasks`) shows the Obsidian task
-list (`01 - Next Actions.md`) next to the configured agent. Add other tabs (e.g. `dotfiles`) by hand when needed;
+list (`01 - Next Actions.md`) next to the agent. Add other tabs (e.g. `dotfiles`) by hand when needed;
 `main.ps1` leaves them alone. Repo code goes in its own repo or worktree space.
 
 1. `ctrl+alt+/` — jump to Main's `tasks` tab from anywhere (recreates it if it was closed).
 2. `prefix+z` on the nvim pane — zoom it, so Main opens straight on the task list. The zoom
    sticks between visits.
-3. `ctrl+alt+o` — toggle to the configured agent (still works while zoomed) for a question, and back.
+3. `ctrl+alt+o` — toggle to the agent (still works while zoomed) for a question, and back.
 4. `` alt+` `` — jump to Main's `shell` tab.
 5. `ctrl+alt+p` — back to the code you came from.
 
 nvim reloads the note on focus (`autoread` + `checktime`), so tasks added from Obsidian or by
-the configured agent show up when you arrive. Unsaved edits in nvim are never overwritten silently.
+the agent show up when you arrive. Unsaved edits in nvim are never overwritten silently.
 
 ## Notes
 

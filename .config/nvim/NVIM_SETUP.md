@@ -95,7 +95,7 @@ This setup follows [Part 6 — Recommended setup for most people](https://dotfil
 | `<leader>lg`     | LazyGit                                |
 | `<leader>lf`     | LazyGit: history of current file       |
 | `<leader>aa`     | Git blame line                         |
-| `<leader>S`      | Search & replace word under cursor     |
+| `<leader>s`      | Search & replace word under cursor     |
 | `<leader>cd`     | cd to current file's directory         |
 | `g;` / `g,`      | Prev/next change across all buffers   |
 | `<S-M-l>`        | Reveal current file in nvim-tree       |
@@ -121,7 +121,6 @@ The initiative is found by the checkout path in its `Stories.md` or `Tasks.md` i
 |------------------|---------------------------------------------------------|
 | `<leader>ns`     | This checkout's `START-HERE.md`, at `## Open questions` |
 | `<leader>nt`     | This checkout's `Tasks.md`                              |
-| `<leader>i` `a` `w` `s` `p` `t` | GTD Inbox, Next Actions, Waiting For, Someday Maybe, Projects, Tickler in `$OBSIDIAN_VAULT` (same keys as Obsidian) |
 
 ### Oil (inside oil buffer)
 

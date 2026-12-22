@@ -1,4 +1,4 @@
-# herdr event hook: start the selected agent CLI in the root pane of a new worktree workspace.
+# herdr event hook: start the agent CLI from flow.json in the root pane of a new worktree workspace.
 # If a task is waiting in %LOCALAPPDATA%\herdr-worktree-tasks\<branch-slug>.md
 # (written by whoever created the worktree), hand it to the agent.
 
@@ -49,8 +49,8 @@ if (-not $paneId) {
 }
 
 
-# --- Start the selected agent, with the task if one is waiting ---
-# The task goes in as the initial prompt, which the selected agent runs once it has finished loading;
+# --- Start the agent, with the task if one is waiting ---
+# The task goes in as the initial prompt, which the agent runs once it has finished loading;
 # no waiting for idle and pressing Enter. The prompt only points at the file, so no task
 # text goes through shell quoting. The file is renamed first so reopening the worktree
 # doesn't run it again.
@@ -66,9 +66,9 @@ $slug = ($source.ToLower() -replace '[^a-z0-9_-]+', '-').Trim('-')
 $task = Join-Path $env:LOCALAPPDATA "herdr-worktree-tasks\$slug.md"
 
 if (-not (Test-Path $task)) {
-    Log "started agent $(Start-TuiAgent $herdr $paneId $source) in $paneId"
+    Log "started agent $(Start-Agent $herdr $paneId $source) in $paneId"
     Log "no task file $task"
-    Clear-TuiAgentName $herdr $paneId
+    Clear-AgentName $herdr $paneId
     exit 0
 }
 
@@ -76,10 +76,10 @@ $startedTask = [IO.Path]::ChangeExtension($task, '.started.md')
 Move-Item $task $startedTask -Force
 
 try {
-    $name = Start-TuiAgent $herdr $paneId $source "Read the task in $startedTask and do it."
+    $name = Start-Agent $herdr $paneId $source "Read the task in $startedTask and do it."
 } catch {
     throw "$_; task in $startedTask"
 }
 
 Log "started agent $name in $paneId with $startedTask"
-Clear-TuiAgentName $herdr $paneId
+Clear-AgentName $herdr $paneId
