@@ -15,41 +15,15 @@ description: >
 
 # Herdr
 
-**Herdr is a terminal multiplexer.** Not a terminal emulator, not an editor, not a shell.
-When I say "herdr" I mean this tool — do not ask me what it is again.
-
-- Site / docs: <https://herdr.dev/docs/>
-- Agent-facing overview (fetch this before answering anything non-trivial):
-  <https://herdr.dev/agent-guide.md>
-- Source: <https://github.com/herdrdev/herdr> (Rust, AGPL-3.0)
-- Skill for *driving* herdr from inside a pane:
-  <https://raw.githubusercontent.com/herdrdev/herdr/master/skills/herdr/SKILL.md>
-
-It is tmux-shaped — a background server owns the PTYs, clients attach and render, panes
-survive detach and SSH drops — but it is mouse-first and **agent-aware**: it detects coding
-agents running in panes and shows `working` / `blocked` / `done` / `idle` / `unknown` per pane
-in a sidebar. Terminal emulation is the embedded **Ghostty** VT engine (`libghostty-vt`).
-
-Concept model: **session → workspace → tab → pane → agent**. Default prefix is `ctrl+b`;
-`prefix+?` lists live bindings. Detach `prefix+q`. Stop everything: `herdr server stop`.
+**Herdr is an agent-aware terminal multiplexer** (tmux-shaped, with a sidebar showing each pane's
+agent state). Docs: <https://herdr.dev/docs/>; fetch <https://herdr.dev/agent-guide.md> before
+answering anything non-trivial. Default prefix `ctrl+b`; `prefix+?` lists live bindings.
 
 ## Config
 
-| Platform | Path |
-|---|---|
-| Linux / macOS / **WSL** | `~/.config/herdr/config.toml` |
-| Native Windows | `%APPDATA%\herdr\config.toml` |
-
-TOML, optional — herdr runs fine with no config. Sections: `[keys]`, `[theme]`, `[ui]`,
-`[terminal]`, `[update]`, `[experimental]`.
-
-- `herdr --default-config` prints the full default file.
-- `herdr server reload-config` applies edits live (or global menu → *reload config*).
-- Invalid values fall back to a safe default with a startup warning.
-- Full reference: <https://herdr.dev/docs/config-reference/>
-
-**My setup runs herdr natively on Windows** (`C:\tools\herdr\herdr.exe`), so my config is
-`%APPDATA%\herdr\config.toml` — *not* a WSL-side one, even though I use WSL for other things.
+**It runs natively on Windows** (`C:\tools\herdr\herdr.exe`), so my config is
+`%APPDATA%\herdr\config.toml`, *not* a WSL-side one. `herdr --default-config` prints the defaults,
+`herdr server reload-config` applies edits live. Reference: <https://herdr.dev/docs/config-reference/>
 
 ## My keybindings
 
@@ -116,15 +90,8 @@ swap-pane and has no config key, so don't shadow it.
 
 ## Plugins
 
-Local executables with a `herdr-plugin.toml` manifest; `herdr plugin install owner/repo`.
-Marketplace at <https://herdr.dev/plugins/> indexes the GitHub topic `herdr-plugin`, unreviewed.
-Plugin v1 has **no runtime action registration and no native non-terminal UI** — actions, event
-hooks, panes and link handlers are all declared in the manifest. So a plugin can never add
-navigation UI; navigation is core-only.
-
-Worth knowing about:
-- `ogulcancelik/herdr-plugin-examples` — reference examples only (telegram notify, github link
-  preview, dev layout bootstrap).
+Plugin v1 has **no runtime action registration and no native non-terminal UI**: everything is
+declared in the `herdr-plugin.toml` manifest, so a plugin can never add navigation UI.
 
 ## Worktrees — always use `herdr worktree`
 
@@ -218,16 +185,12 @@ The outer terminal or the OS ate the chord before herdr saw it. See
 ### Agent shows the wrong state
 `herdr agent list`, `herdr agent explain <target> --json`, `herdr integration status`.
 
-### Logs
-`~/.config/herdr/` (Linux/macOS/WSL) or `%APPDATA%\herdr\`; named sessions under
-`sessions/<name>/`. `herdr status`, `herdr status server`, `herdr status client`.
-
 ## Rules
 
 - When choosing or changing keybindings, read my nvim keymaps (`dotfiles\.config\nvim\lua\config\`)
   and `dotfiles\.ideavimrc` first and reuse their mnemonics (e.g. `n` new, `]`/`[` next/previous).
 - **Never give tmux answers to herdr questions.** No `.tmux.conf`, no `tmux set -g`.
 - Don't invent config keys, CLI flags, or keybindings. Verify against the docs pages above or
-  the source before stating one.
+  the source (<https://github.com/herdrdev/herdr>) before stating one.
 - `HERDR_ENV=1` means the shell is already inside a herdr pane — never tell me to run `herdr`
   there, nested launches are blocked.
