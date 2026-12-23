@@ -115,12 +115,11 @@ This setup follows [Part 6 — Recommended setup for most people](https://dotfil
 ### Vault initiative notes
 
 The initiative is found by the checkout path in its `Stories.md` or `Tasks.md` in the vault at
-`$OBSIDIAN_VAULT` (set per machine; the keys only warn without it); without a match, pick one.
+`$OBSIDIAN_VAULT` (set per machine; the key only warns without it); without a match, pick one.
 
-| Key              | Description                                             |
-|------------------|---------------------------------------------------------|
-| `<leader>ns`     | This checkout's `START-HERE.md`, at `## Open questions` |
-| `<leader>nt`     | This checkout's `Tasks.md`                              |
+| Key              | Description                |
+|------------------|----------------------------|
+| `<leader>nt`     | This checkout's `Tasks.md` |
 
 ### Oil (inside oil buffer)
 

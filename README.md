@@ -136,7 +136,7 @@ sidebar through the socket API's `workspace.move`. The tab has the agent on the 
 
 Set the vault folder in the `OBSIDIAN_VAULT` user environment variable on each machine, for example
 `[Environment]::SetEnvironmentVariable('OBSIDIAN_VAULT', "$HOME\Obsidian-Work", 'User')`. The agent starts in
-that folder, or on the Windows Desktop if it doesn't exist. The nvim initiative keys use the same variable.
+that folder, or on the Windows Desktop if it doesn't exist. The nvim initiative key (`<leader>nt`) uses the same variable.
 An existing `tasks` tab keeps its folder; close the tab and press `ctrl+alt+/` to create it again.
 
 ### Branch names

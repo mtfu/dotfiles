@@ -70,12 +70,9 @@ end
 
 local function open(name, file)
 	vim.cmd.edit(vim.fn.fnameescape(vault .. "/AI/Projects/" .. name .. "/" .. file))
-	if file == "START-HERE.md" then
-		vim.fn.search([[^## Open questions]], "cw")
-	end
 end
 
---- Open `file` ("START-HERE.md" or "Tasks.md") of the initiative this checkout belongs to.
+--- Open `file` (e.g. "Tasks.md") of the initiative this checkout belongs to.
 function M.open(file)
 	if not vault then
 		return vim.notify("Set OBSIDIAN_VAULT to the vault folder", vim.log.levels.WARN)
@@ -92,10 +89,6 @@ function M.open(file)
 		end
 	end)
 end
-
-vim.keymap.set("n", "<leader>ns", function()
-	M.open("START-HERE.md")
-end, { desc = "notes: this checkout's initiative START-HERE (open questions)" })
 
 vim.keymap.set("n", "<leader>nt", function()
 	M.open("Tasks.md")
